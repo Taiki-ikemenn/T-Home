@@ -132,7 +132,7 @@ TH.reg('settings',{name:'設定',icon:'gear',color:'navy',
           <div class="gt">ステータスバーの左側をタップすると通知センター、右側をタップするとコントロールセンターがひらきます。</div>
           <div class="gt">iPadの電池を出す（ショートカット）</div><div class="card" style="padding:18px 20px;line-height:1.75">
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="ri c">${I('bolt')}</span><div style="flex:1"><b>いま受け取っている電池</b><div style="color:var(--tx2);font-size:14px" id="bnow">${TH.batx?`${TH.batx.level}%${TH.batx.charging?'（充電中）':''}　${TH.fmtDate(TH.batx.t,{time:true})}`:'まだありません'}</div></div><button class="btn sm sub" data-bt>${I('refresh')}受信</button></div>
-            <small style="color:var(--tx2)">iPadのブラウザは電池を読めないので、「ショートカット」アプリから電池の残りを送ってもらいます。下のテキストをコピーして使ってください。</small>
+            <button class="btn" style="width:100%;margin:4px 0 12px" data-bg>${I('image')}図つきの手順を見る</button><small style="color:var(--tx2)">iPadのブラウザは電池を読めないので、「ショートカット」アプリから電池の残りを送ってもらいます。下のテキストをコピーして使ってください。</small>
             <ol style="padding-left:20px;margin:12px 0 0;font-size:14.5px">
               <li><b>ショートカットを作る</b>：「ショートカット」アプリ → ＋ → 名前を「T-Home電池」にする</li>
               <li>アクション「<b>バッテリー残量を取得</b>」を追加</li>
@@ -143,7 +143,7 @@ TH.reg('settings',{name:'設定',icon:'gear',color:'navy',
             <small style="color:var(--tx2);display:block;margin-top:10px">あなたのコード：<b class="kbd">${TH.batCode()}</b>　受け取った電池は1分ごとに確認します。古い値（1時間半以上前）はうすく表示され、6時間たつと消えます。Safariで開くときは URL の最後に <b class="kbd">?bat=85&amp;chg=1</b> をつけても送れます。</small></div>`;
         const CP={u1:TH.batURL(['level']),u2:TH.batURL(['charging']),b1:'{"fields":{"level":{"integerValue":"LEVEL"}}}',b2:'{"fields":{"charging":{"booleanValue":true}}}',b3:'{"fields":{"charging":{"booleanValue":false}}}'};
         $$('[data-cp]',B).forEach(b=>b.addEventListener('click',async()=>{await TH.copy(CP[b.dataset.cp]);TH.toast(`${b.textContent}をコピーしました`,'copy')}));
-        $('[data-bt]',B).addEventListener('click',async()=>{const r=await TH.batPoll();TH.toast({ok:'受け取りました',nodata:'まだ送られていません',err:'受け取れませんでした（インターネットを確認）'}[r],'bolt');draw()});
+        $('[data-bg]',B).addEventListener('click',()=>TH.batGuide());$('[data-bt]',B).addEventListener('click',async()=>{const r=await TH.batPoll();TH.toast({ok:'受け取りました',nodata:'まだ送られていません',err:'受け取れませんでした（インターネットを確認）'}[r],'bolt');draw()});
         $$('[data-st]',B).forEach(b=>b.addEventListener('click',()=>{st[b.dataset.st]=!st[b.dataset.st];TH.saveSet();TH.status&&TH.status();TH.updateWidgets();draw()}))}
       if(cur==='standby'){B.innerHTML=`<div class="gt">スタンバイ（時計画面）</div><div class="group">${seg('standby',[[0,'オフ'],[1,'1分'],[3,'3分'],[5,'5分'],[10,'10分']],'さわらないと時計画面にする','ホーム画面のときだけ。夜（21時〜6時）は暗い赤色になります')}<button class="row" data-sb><span class="ri c">${I('moon')}</span><span class="t"><b>今すぐスタンバイ</b></span></button></div>
           <div class="gt">画面</div><div class="group">${tog('wake','画面を消さない','T-Homeを開いているあいだ、iPadの画面が自動で消えないようにします')}</div>
