@@ -1,7 +1,7 @@
 /* T-Home launcher: home screen, dock, pages, edit, folders, windows, switcher, spotlight, lock */
 (function(){
 const {$,$$,esc}=TH;
-const DEF_SET={theme:'light',wall:'w1',ic:76,cols:6,labels:true,pin:'',lock:false,h24:true,widgets:true,wx:{name:'東京',lat:35.68,lon:139.76},sec:false,acc:'#FF6B57',fz:1,motion:true,contrast:false,bold:false,dock:true,dots:true,spill:true,wblur:0,wdim:0,shape:'r',unit:'c',greet:true,name:'',sound:false,haptic:true,webTab:'new',startApp:'',autolock:0,swipeSpot:true,recent:true,st:{inApp:true,time:true,date:true,wx:true,rem:true,net:true,apps:true,bat:true,cloud:true,timer:true},standby:0,focus:false,wake:false,ccSwipe:true,wsize:'auto',useScheme:true};
+const DEF_SET={theme:'light',wall:'w1',ic:76,cols:6,labels:true,pin:'',lock:false,h24:true,widgets:true,wx:{name:'東京',lat:35.68,lon:139.76},sec:false,acc:'#FF6B57',fz:1,motion:true,contrast:false,bold:false,dock:true,dots:true,spill:true,wblur:0,wdim:0,shape:'r',unit:'c',greet:true,name:'',sound:false,haptic:true,webTab:'new',startApp:'',autolock:0,swipeSpot:true,recent:true,st:{inApp:true,time:true,date:true,wx:true,rem:true,net:true,apps:true,bat:true,cloud:true,timer:true},standby:0,focus:false,wake:false,ccSwipe:true,wsize:'auto',useScheme:true,pack:true};
 TH.set=Object.assign({},DEF_SET,TH.ls.get('settings',{}));TH.set.st=Object.assign({},DEF_SET.st,TH.set.st||{});TH.DEF_SET=DEF_SET;
 TH.saveSet=()=>{TH.ls.set('settings',TH.set);applySet()};
 TH.WALLS={w1:'linear-gradient(160deg,#2E3B5C 0%,#1F2A44 55%,#3B2F4A 100%)',w2:'radial-gradient(circle at 20% 15%,#FF8C7C 0%,transparent 45%),radial-gradient(circle at 85% 80%,#FFB199 0%,transparent 40%),linear-gradient(160deg,#1F2A44,#2E3B5C)',
@@ -34,7 +34,7 @@ function normalize(){const all=new Set([...L.pages.flat(),...L.dock,...Object.va
   L.hidden=L.hidden||[];BUILTIN_ORDER.forEach(id=>{if(TH.apps[id]&&!all.has(id)&&!L.hidden.includes(id))addToPages(id)});
   // remove empty folders
   Object.keys(L.folders).forEach(k=>{if(!L.folders[k].apps.length){delete L.folders[k];L.pages=L.pages.map(p=>p.filter(x=>x!==k));L.dock=L.dock.filter(x=>x!==k)}});
-  L.pages=L.pages.filter((p,i)=>p.length||i===0);if(!L.pages.length)L.pages=[[]];saveLayout()}
+  if(TH.set.pack!==false&&L.pages.length>1)L.pages=[L.pages.flat()];L.pages=L.pages.filter((p,i)=>p.length||i===0);if(!L.pages.length)L.pages=[[]];saveLayout()}
 TH.cols=()=>Math.min(TH.set.cols,Math.max(4,Math.floor((innerWidth-40)/(TH.set.ic+22))));
 function pgH(){const pg=$('#pages');return (pg&&pg.clientHeight)||innerHeight-300}
 function fitRows(){const small=innerWidth<=600;const gap=small?14:18,pad=small?26:36;return Math.max(1,Math.floor((pgH()-pad+gap)/(TH.set.ic+42+gap)))}
@@ -111,7 +111,7 @@ addEventListener('pointerup',e=>{if(!drag)return;const {id,g}=drag;clearTimeout(
   const from=L.dock.includes(id)?'dock':'page';L.pages=L.pages.map(p=>p.filter(x=>x!==id));L.dock=L.dock.filter(x=>x!==id);
   if(tgt&&tgt.dataset.id!==id){const tid=tgt.dataset.id;const r=tgt.getBoundingClientRect();const after=e.clientX>r.left+r.width/2;
     if(inDock){const i=L.dock.indexOf(tid);L.dock.splice(i+(after?1:0),0,id)}else{const pi=L.pages.findIndex(p=>p.includes(tid));const i=L.pages[pi].indexOf(tid);L.pages[pi].splice(i+(after?1:0),0,id)}}
-  else if(inDock&&L.dock.length<7)L.dock.push(id);else{const src=VP[page]?VP[page].src:L.pages.length;if(!L.pages[src])L.pages[src]=[];L.pages[src].push(id)}
+  else if(inDock&&L.dock.length<7)L.dock.push(id);else{const v=VP[page];if(v&&v.ids.length){const last=v.ids[v.ids.length-1];const p0=L.pages[v.src];p0.splice(p0.indexOf(last)+1,0,id)}else{const src=v?v.src:L.pages.length;if(!L.pages[src])L.pages[src]=[];L.pages[src].push(id)}}
   if(L.dock.length>7){const x=L.dock.pop();addToPages(x)}
   normalize();render()});
 /* ---------- page swipe & spotlight pull ---------- */

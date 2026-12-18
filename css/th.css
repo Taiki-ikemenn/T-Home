@@ -345,3 +345,9 @@ html[data-theme=dark] .wbtn,html[data-theme=dark] .qk button{background:rgba(247
 .lgb{background:var(--coral);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px}
 .lgt{font-weight:700;margin:4px 0 6px}
 .lg ul{margin:0;padding-left:20px;color:var(--tx2);line-height:1.7;font-size:14.5px}
+.page.cw .wg{padding:10px 14px}
+.page.cw .wg .h{font-size:12px}
+.page.cw .wg .big{font-size:clamp(22px,calc(var(--ic) * .5),42px);margin-top:2px}
+.page.cw .wg .sub{margin-top:2px;font-size:12px}
+.page.cw .wg ul{margin-top:4px}
+.wg ul.wr li.none{justify-content:flex-start}
