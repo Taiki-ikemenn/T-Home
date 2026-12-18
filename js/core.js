@@ -1,5 +1,5 @@
 /* T-Home core: icons, storage, UI helpers */
-const TH=window.TH={apps:{},ver:'1.2.0'};
+const TH=window.TH={apps:{},ver:'1.5.0'};
 /* ---------- icons (one line style: 24px grid, 1.8 stroke, round caps) ---------- */
 const P={
  home:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
