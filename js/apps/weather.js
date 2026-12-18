@@ -10,7 +10,7 @@ const cached=c=>{const x=TH.ls.get('wxc_'+TH.set.unit+c.lat+'_'+c.lon,null);retu
 const kind=(code,day)=>{const ic=TH.wxCodes(code)[1];return ic==='sun'?(day?'sun':'night'):ic==='moon'?'night':ic};
 TH.reg('weather',{name:'天気',icon:'sun',color:'coral',
   open(el){let cities=TH.ls.get('wxcities',null);if(!cities){cities=[Object.assign({here:false},TH.set.wx)];TH.ls.set('wxcities',cities)}let idx=0;
-    el.innerHTML=`<div id="wb" style="position:absolute;inset:0;transition:background .6s;color:#fff"></div><div style="position:absolute;inset:0;display:flex;flex-direction:column;color:#fff">
+    el.innerHTML=`<div id="wb" style="position:absolute;inset:0;transition:background .6s;color:#fff"></div><div style="position:absolute;inset:0;display:flex;flex-direction:column;color:#fff;padding-top:calc(var(--sat) + var(--stH))">
       <div class="ah" style="color:#fff"><button class="ib" data-ls style="color:#fff">${I('list')}</button><h1 style="text-align:center;font-size:17px" id="wdots"></h1><button class="ib" data-rf style="color:#fff">${I('refresh')}</button></div><div class="body" id="wm" style="max-width:760px;width:100%;margin:0 auto"></div></div>`;
     const W=$('#wm',el),B=$('#wb',el);
     const glass='background:rgba(255,255,255,.16);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:22px;padding:14px 16px;margin-bottom:12px';

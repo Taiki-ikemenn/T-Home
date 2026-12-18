@@ -18,7 +18,7 @@ svg.i{width:1.25em;height:1.25em;flex:none;stroke:currentColor;fill:none;stroke-
 
 /* ---------- wallpaper & home ---------- */
 #wall{position:fixed;top:0;left:0;right:0;height:var(--fh,100lvh);background-size:cover;background-position:center;transition:filter .4s}
-#home{position:fixed;top:0;left:0;right:0;height:var(--fh,100lvh);display:flex;flex-direction:column;padding-top:calc(var(--sat) + 8px)}
+#home{position:fixed;top:0;left:0;right:0;height:var(--fh,100lvh);display:flex;flex-direction:column;padding-top:calc(var(--sat) + 8px + 34px)}
 .status{height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;color:#fff;font-weight:700;font-size:15px;text-shadow:0 1px 6px rgba(0,0,0,.25)}
 .status .r{display:flex;gap:10px;align-items:center;opacity:.95}
 .pages{flex:1;position:relative;overflow:hidden;touch-action:pan-y}
@@ -271,3 +271,15 @@ html[data-theme=dark] .panel{background:rgba(30,39,64,.92)}
 
 #lock .lbg{position:absolute;inset:-40px;z-index:-1;background-size:cover!important;background-position:center!important;filter:blur(22px) brightness(.62) saturate(1.1);transform:scale(1.08)}
 #lock .pad button{background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff}
+
+/* global status bar (home + inside apps) */
+:root{--stH:40px}
+html[data-stapp="off"].inapp{--stH:0px}
+#sbar{position:fixed;top:calc(var(--sat) + 6px);left:0;right:0;z-index:45;transition:color .25s,opacity .25s}
+.inapp #sbar{color:var(--tx);text-shadow:none}
+.inapp #sbar .sti.cc{background:var(--cream2)}
+.inapp.stlight #sbar{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+html[data-stapp="off"].inapp #sbar{opacity:0;pointer-events:none}
+.win{padding-top:calc(var(--sat) + var(--stH))!important}
+html.inapp:has(.win:not(.bg) #phV:not(.hidden)) #sbar{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.inapp.stlight #sbar .sti.cc{background:rgba(255,255,255,.2)}

@@ -1,7 +1,7 @@
 /* T-Home launcher: home screen, dock, pages, edit, folders, windows, switcher, spotlight, lock */
 (function(){
 const {$,$$,esc}=TH;
-const DEF_SET={theme:'light',wall:'w1',ic:76,cols:6,labels:true,pin:'',lock:false,h24:true,widgets:true,wx:{name:'東京',lat:35.68,lon:139.76},sec:false,acc:'#FF6B57',fz:1,motion:true,contrast:false,bold:false,dock:true,dots:true,spill:true,wblur:0,wdim:0,shape:'r',unit:'c',greet:true,name:'',sound:false,haptic:true,webTab:'new',startApp:'',autolock:0,swipeSpot:true,recent:true,st:{date:true,wx:true,rem:true,net:true,apps:true,bat:true,cloud:true,timer:true},standby:0,focus:false,wake:false,ccSwipe:true,wsize:'auto'};
+const DEF_SET={theme:'light',wall:'w1',ic:76,cols:6,labels:true,pin:'',lock:false,h24:true,widgets:true,wx:{name:'東京',lat:35.68,lon:139.76},sec:false,acc:'#FF6B57',fz:1,motion:true,contrast:false,bold:false,dock:true,dots:true,spill:true,wblur:0,wdim:0,shape:'r',unit:'c',greet:true,name:'',sound:false,haptic:true,webTab:'new',startApp:'',autolock:0,swipeSpot:true,recent:true,st:{inApp:true,date:true,wx:true,rem:true,net:true,apps:true,bat:true,cloud:true,timer:true},standby:0,focus:false,wake:false,ccSwipe:true,wsize:'auto'};
 TH.set=Object.assign({},DEF_SET,TH.ls.get('settings',{}));TH.set.st=Object.assign({},DEF_SET.st,TH.set.st||{});TH.DEF_SET=DEF_SET;
 TH.saveSet=()=>{TH.ls.set('settings',TH.set);applySet()};
 TH.WALLS={w1:'linear-gradient(160deg,#2E3B5C 0%,#1F2A44 55%,#3B2F4A 100%)',w2:'radial-gradient(circle at 20% 15%,#FF8C7C 0%,transparent 45%),radial-gradient(circle at 85% 80%,#FFB199 0%,transparent 40%),linear-gradient(160deg,#1F2A44,#2E3B5C)',
@@ -12,7 +12,7 @@ TH.mix=(c,t,a)=>{const x=hex2rgb(c),y=hex2rgb(t);return '#'+x.map((v,i)=>Math.ro
 TH.accent=()=>TH.set.acc||'#FF6B57';
 function applySet(){const s=TH.set,h=document.documentElement;const ac=s.acc||'#FF6B57';h.style.setProperty('--coral',ac);h.style.setProperty('--coral2',TH.mix(ac,'#ffffff',.22));h.style.setProperty('--accRGB',hex2rgb(ac).join(','));
   h.style.setProperty('--zoom',s.fz);h.style.setProperty('--icr',{r:.24,c:.5,s:.1,q:.32}[s.shape]||.24);
-  h.dataset.motion=s.motion?'on':'off';h.dataset.contrast=s.contrast?'on':'off';h.dataset.bold=s.bold?'on':'off';h.dataset.dock=s.dock?'on':'off';h.dataset.dots=s.dots?'on':'off';h.dataset.spill=s.spill?'on':'off';
+  h.dataset.motion=s.motion?'on':'off';h.dataset.contrast=s.contrast?'on':'off';h.dataset.bold=s.bold?'on':'off';h.dataset.dock=s.dock?'on':'off';h.dataset.dots=s.dots?'on':'off';h.dataset.spill=s.spill?'on':'off';h.dataset.stapp=s.st&&s.st.inApp===false?'off':'on';
   const wl=$('#wall');if(wl)wl.style.filter=`blur(${s.wblur}px) brightness(${1-s.wdim/100})`;const dark=s.theme==='dark'||(s.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);h.dataset.theme=dark?'dark':'light';h.dataset.labels=s.labels?'on':'off';
   h.style.setProperty('--ic',s.ic+'px');h.style.setProperty('--cols',TH.cols());const w=$('#wall');if(s.wall==='photo'){TH.db.get('kv','wall').then(r=>{w.style.background=r?`center/cover url(${r.v})`:TH.WALLS.w1})}else w.style.background=TH.WALLS[s.wall]||TH.WALLS.w1;
   document.querySelector('meta[name=theme-color]')&&document.querySelector('meta[name=theme-color]').setAttribute('content',dark?'#141B2D':'#1F2A44')}

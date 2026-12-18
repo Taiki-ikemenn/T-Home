@@ -91,7 +91,7 @@ TH.standbyNow=()=>{forceSb=true;setTimeout(standbyTick,50)};
 let curApp=null,since=Date.now();const dkey=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
 function flush(){const u=TH.ls.get('usage',{});const k=dkey();u[k]=u[k]||{};const id=document.hidden?null:(curApp||'_home');if(id){u[k][id]=(u[k][id]||0)+(Date.now()-since)}since=Date.now();
   const keys=Object.keys(u).sort((a,b)=>new Date(b)-new Date(a));keys.slice(14).forEach(x=>delete u[x]);TH.ls.set('usage',u)}
-addEventListener('th:app',e=>{flush();curApp=e.detail});document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else since=Date.now()});
+addEventListener('th:app',e=>{flush();curApp=e.detail;const h=document.documentElement;h.classList.toggle('inapp',!!e.detail);h.classList.toggle('stlight',['weather','camera'].includes(e.detail));status()});document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else since=Date.now()});
 TH.usage=()=>{flush();return TH.ls.get('usage',{})};TH.dkey=dkey;
 /* ---------- status bar gestures & init ---------- */
 TH.sysInit=()=>{const st=$('.status');if(st){st.innerHTML=`<button class="stl" id="stL"></button><button class="str" id="stR"></button>`;

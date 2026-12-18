@@ -5,7 +5,7 @@ const kind=f=>f.dir?'folder':/^image\//.test(f.type)?'image':/^video\//.test(f.t
 const KI={folder:['folder','var(--coral)'],image:['image','#2F9E7A'],video:['video','#7A6FD6'],audio:['music','#E0A93B'],pdf:['doc','#FF6B57'],text:['doc','var(--navy)'],other:['file','#9AA3B8']};
 TH.reg('files',{name:'ファイル',icon:'folder',color:'cream',
   open(el,ctx){let dir=null,fs=[],viewMode=TH.ls.get('fview','grid'),sort=TH.ls.get('fsort','name'),q='',urls=[];
-    el.innerHTML=`<div id="fh"></div><div class="body" id="fb"></div><div id="fv" class="hidden" style="position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column"></div>`;
+    el.innerHTML=`<div id="fh"></div><div class="body" id="fb"></div><div id="fv" class="hidden" style="position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;padding-top:calc(var(--sat) + var(--stH))"></div>`;
     const H=$('#fh',el),B=$('#fb',el),V=$('#fv',el);
     async function load(){fs=await TH.db.all('files')}
     const path=()=>{const p=[];let d=dir;while(d){const f=fs.find(x=>x.id===d);if(!f)break;p.unshift(f);d=f.parent}return p};

@@ -6,7 +6,7 @@ function videoThumb(blob){return new Promise(res=>{const v=document.createElemen
 TH.addPhoto=async(src,o={})=>{const id=TH.uid();if(o.video){const {thumb,dur}=await videoThumb(src);await TH.db.put('photos',{id,t:o.t||Date.now(),video:true,blob:src,thumb,dur,size:src.size,fav:false})}else{const thumb=await thumbOf(src);await TH.db.put('photos',{id,t:o.t||Date.now(),data:src,thumb,fav:false,size:Math.round(src.length*.75)})}TH.photosDirty=true;return id};
 TH.reg('photos',{name:'アルバム',icon:'photo',color:'coral',
   open(el){let view='all',sel=null,ps=[];
-    el.innerHTML=`<div id="phH"></div><div class="body" id="phB"></div><div id="phV" class="hidden" style="position:absolute;inset:0;z-index:5;background:#0d1220;display:flex;flex-direction:column;color:#fff"></div>`;
+    el.innerHTML=`<div id="phH"></div><div class="body" id="phB"></div><div id="phV" class="hidden" style="position:absolute;inset:0;z-index:5;background:#0d1220;padding-top:calc(var(--sat) + var(--stH));display:flex;flex-direction:column;color:#fff"></div>`;
     const H=$('#phH',el),B=$('#phB',el),V=$('#phV',el);
     async function load(){ps=(await TH.db.all('photos')).sort((a,b)=>b.t-a.t)}
     function list(){return ps.filter(p=>view==='all'||(view==='fav'&&p.fav)||(view==='video'&&p.video))}
