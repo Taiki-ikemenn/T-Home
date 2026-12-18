@@ -30,6 +30,13 @@ const CATALOG=[
  C('gphotos','Google フォト','https://photos.google.com/','tool','写真のバックアップ'),C('icloud','iCloud','https://www.icloud.com/','tool','iCloudのデータを見る'),C('dropbox','Dropbox','https://www.dropbox.com/','tool','ファイル共有'),
  C('paypay','PayPay','https://paypay.ne.jp/','tool','スマホ決済（アプリで開きます）'),C('speedtest','Speedtest','https://www.speedtest.net/','tool','回線スピードを測る'),C('photopea','Photopea','https://www.photopea.com/','tool','ブラウザで画像編集'),
 ];
+/* iOS URL schemes: open the real app directly when it is installed */
+const SCHEMES={youtube:'youtube://',ytmusic:'youtubemusic://',netflix:'nflx://',prime:'aiv://',tver:'tver://',abema:'abematv://',spotify:'spotify://',applemusic:'music://',disney:'disneyplus://',unext:'unext://',nico:'nicovideo://',twitch:'twitch://',
+  line:'line://',x:'twitter://',instagram:'instagram://',tiktok:'snssdk1233://',facebook:'fb://',threads:'barcelona://',discord:'discord://',pinterest:'pinterest://',reddit:'reddit://',
+  google:'google://',wikipedia:'wikipedia://',chatgpt:'chatgpt://',claude:'claude://',gemini:'googlegemini://',deepl:'deepl://',gtranslate:'googletranslate://',
+  amazon:'com.amazon.mobile.shopping://',mercari:'mercari://',ubereats:'ubereats://',gmail:'googlegmail://',gdrive:'googledrive://',gdocs:'googledocs://',gcal:'googlecalendar://',notion:'notion://',slack:'slack://',zoom:'zoomus://',outlook:'ms-outlook://',github:'github://',canva:'canva://',duolingo:'duolingo://',
+  gmaps:'comgooglemaps://',roblox:'roblox://',minecraft:'minecraft://',gphotos:'googlephotos://',paypay:'paypay://',dropbox:'dbapi-1://'};
+CATALOG.forEach(c=>{const k=c.id.slice(2);if(SCHEMES[k])c.scheme=SCHEMES[k]});
 TH.CATALOG=CATALOG;
 const FEAT=[['まず入れたい定番',['w_youtube','w_google','w_line','w_gmail','w_gmaps','w_amazon'],'linear-gradient(135deg,#1F2A44,#3B4D78)'],['動画と音楽',['w_youtube','w_netflix','w_tver','w_spotify','w_abema','w_prime'],'linear-gradient(135deg,#FF6B57,#FF9A7C)'],['勉強と仕事',['w_notion','w_gdocs','w_duolingo','w_canva','w_wikipedia','w_chatgpt'],'linear-gradient(135deg,#EFE8DC,#FFD6CC)']];
 const host=u=>{try{return new URL(u).hostname}catch(e){return ''}};
@@ -44,7 +51,7 @@ TH.reg('store',{name:'アプリストア',icon:'store',color:'coral',
     function get(a){TH.installWeb({id:a.id,name:a.name,url:a.url,color:a.color||'#1F2A44',cat:a.cat,d:a.d});TH.toast(`「${esc(a.name)}」をホーム画面に追加しました`,'dl');draw()}
     function detail(id){const a=CATALOG.find(x=>x.id===id)||TH.webapps.find(x=>x.id===id);if(!a)return;const inst=TH.isInstalled(id);const w=TH.webapps.find(x=>x.id===id);
       const sh=TH.sheet(a.name,`<div style="display:flex;gap:18px;align-items:center;margin:6px 0 18px">${iconFor(w||a,96)}<div style="flex:1"><div style="font-size:22px;font-weight:700">${esc(a.name)}</div><div style="color:var(--tx2);margin:4px 0 10px">${esc(host(a.url))}</div>${inst?`<button class="btn" data-o>${I('link')}開く</button>`:`<button class="btn" data-g>${I('dl')}入手</button>`}</div></div>
-        <div class="group"><div class="row"><span class="t"><b>せつめい</b><small style="white-space:normal">${esc(a.d||'自分で追加したアプリ')}</small></span></div><div class="row"><span class="t"><b>リンク</b><small class="kbd">${esc(a.url)}</small></span><button class="ib" data-c>${I('copy')}</button></div>
+        <div class="group"><div class="row"><span class="t"><b>せつめい</b><small style="white-space:normal">${esc(a.d||'自分で追加したアプリ')}</small></span></div><div class="row"><span class="t"><b>リンク</b><small class="kbd">${esc(a.url)}</small></span><button class="ib" data-c>${I('copy')}</button></div>${(a.scheme||(w&&w.scheme))?`<div class="row"><span class="t"><b>アプリで開く</b><small class="kbd">${esc(a.scheme||w.scheme)}　アプリが入っていればアプリが起動します</small></span></div>`:''}
         <div class="row"><span class="t"><b>開きかた</b><small style="white-space:normal">ユニバーサルリンクで開きます。iPadにアプリが入っていればアプリが、入っていなければSafariが開きます。</small></span></div></div>
         ${inst?`<div class="group"><button class="row" data-ed>${I('edit')}<span class="t"><b>名前・アイコンを変える</b></span>${I('chev','chev')}</button><button class="row" data-rm style="color:var(--coral)">${I('trash')}<span class="t"><b>削除</b></span></button></div>`:''}`);
       const b=sh.body;b.querySelector('[data-g]')&&b.querySelector('[data-g]').addEventListener('click',()=>{get(a);sh.close()});b.querySelector('[data-o]')&&b.querySelector('[data-o]').addEventListener('click',()=>{sh.close();TH.open(id)});
@@ -52,10 +59,11 @@ TH.reg('store',{name:'アプリストア',icon:'store',color:'coral',
       b.querySelector('[data-rm]')&&b.querySelector('[data-rm]').addEventListener('click',async()=>{if(await TH.confirm(`「${esc(a.name)}」を削除しますか？`,'','削除',true)){TH.uninstall(id);sh.close();draw();TH.toast('削除しました','trash')}});
       b.querySelector('[data-ed]')&&b.querySelector('[data-ed]').addEventListener('click',()=>{sh.close();editForm(w)})}
     TH.storeDetail=detail;
-    function editForm(w){const isNew=!w;let st=Object.assign({name:'',url:'https://',icon:null,color:'#1F2A44'},w||{});
+    function editForm(w){const isNew=!w;let st=Object.assign({name:'',url:'https://',icon:null,color:'#1F2A44',scheme:''},w||{});
       const sh=TH.sheet(isNew?'アプリを追加':'アプリを編集',`<div style="display:flex;justify-content:center;margin:4px 0 18px" id="pv"></div>
         <div class="field"><label>名前</label><input class="inp" id="fn" value="${esc(st.name)}" placeholder="例：わたしのブログ"></div>
         <div class="field"><label>URL（ユニバーサルリンク）</label><input class="inp kbd" id="fu" value="${esc(st.url)}" inputmode="url" autocapitalize="off" placeholder="https://example.com/"></div>
+        <div class="field"><label>アプリで開くURLスキーム（なくてもOK）</label><input class="inp kbd" id="fs" value="${esc(st.scheme||'')}" autocapitalize="off" placeholder="例：youtube://"></div>
         <div class="field"><label>アイコン</label><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sub sm" data-ph>${I('photo')}写真をえらぶ</button><button class="btn sub sm" data-fv>${I('globe')}サイトのアイコン</button>
           ${['#1F2A44','#FF6B57','#2F9E7A'].map(c=>`<button class="btn sub sm" data-col="${c}"><span style="width:16px;height:16px;border-radius:50%;background:${c}"></span>文字</button>`).join('')}</div></div>
         <button class="btn" style="width:100%;margin-top:8px" data-save>${I(isNew?'plus':'check')}${isNew?'ホーム画面に追加':'保存'}</button>`,{tall:true});
@@ -65,8 +73,8 @@ TH.reg('store',{name:'アプリストア',icon:'store',color:'coral',
       b.querySelector('[data-fv]').addEventListener('click',()=>{st.icon=null;st.letter=false;pv()});
       b.querySelectorAll('[data-col]').forEach(x=>x.addEventListener('click',()=>{st.color=x.dataset.col;st.icon=letterIcon(st.name||'?',x.dataset.col);pv()}));
       b.querySelector('[data-save]').addEventListener('click',()=>{pv();let u=st.url.trim();if(!/^https?:\/\//.test(u))u='https://'+u.replace(/^\/+/,'');try{new URL(u)}catch(e){TH.toast('URLが正しくありません','info');return}if(!st.name.trim()){st.name=host(u).replace(/^www\./,'').split('.')[0]}
-        if(isNew){TH.installWeb({id:'w_my'+TH.uid(),name:st.name.trim(),url:u,icon:st.icon,color:st.color,cat:'mine',d:'自分で追加したアプリ',mine:true});TH.toast('ホーム画面に追加しました','dl')}
-        else{Object.assign(w,{name:st.name.trim(),url:u,icon:st.icon,color:st.color});TH.saveWeb();TH.renderHome();TH.toast('保存しました')}sh.close();draw()})}
+        let sc=$('#fs',b).value.trim();if(sc&&!/^[a-z][a-z0-9+.-]*:/i.test(sc))sc+='://';st.scheme=sc;if(isNew){TH.installWeb({id:'w_my'+TH.uid(),name:st.name.trim(),url:u,icon:st.icon,color:st.color,cat:'mine',d:'自分で追加したアプリ',mine:true,scheme:sc});TH.toast('ホーム画面に追加しました','dl')}
+        else{Object.assign(w,{name:st.name.trim(),url:u,icon:st.icon,color:st.color,scheme:sc});const f=TH.ls.get('schfail',{});delete f[w.id];TH.ls.set('schfail',f);TH.saveWeb();TH.renderHome();TH.toast('保存しました')}sh.close();draw()})}
     function squareIcon(f){return new Promise(res=>{const img=new Image();const u=URL.createObjectURL(f);img.onload=()=>{const s=Math.min(img.width,img.height);const c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,256,256);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.88))};img.src=u})}
     function letterIcon(t,col){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,256,256);g.addColorStop(0,col);g.addColorStop(1,col+'cc');x.fillStyle=g;x.fillRect(0,0,256,256);x.fillStyle='#fff';x.font='700 128px "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t.slice(0,1),128,140);return c.toDataURL('image/png')}
     function draw(){$$('[data-t]',el).forEach(b=>b.classList.toggle('on',b.dataset.t===tab));

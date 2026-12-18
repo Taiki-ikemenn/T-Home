@@ -1,7 +1,7 @@
 /* T-Home launcher: home screen, dock, pages, edit, folders, windows, switcher, spotlight, lock */
 (function(){
 const {$,$$,esc}=TH;
-const DEF_SET={theme:'light',wall:'w1',ic:76,cols:6,labels:true,pin:'',lock:false,h24:true,widgets:true,wx:{name:'東京',lat:35.68,lon:139.76},sec:false,acc:'#FF6B57',fz:1,motion:true,contrast:false,bold:false,dock:true,dots:true,spill:true,wblur:0,wdim:0,shape:'r',unit:'c',greet:true,name:'',sound:false,haptic:true,webTab:'new',startApp:'',autolock:0,swipeSpot:true,recent:true,st:{inApp:true,time:true,date:true,wx:true,rem:true,net:true,apps:true,bat:true,cloud:true,timer:true},standby:0,focus:false,wake:false,ccSwipe:true,wsize:'auto'};
+const DEF_SET={theme:'light',wall:'w1',ic:76,cols:6,labels:true,pin:'',lock:false,h24:true,widgets:true,wx:{name:'東京',lat:35.68,lon:139.76},sec:false,acc:'#FF6B57',fz:1,motion:true,contrast:false,bold:false,dock:true,dots:true,spill:true,wblur:0,wdim:0,shape:'r',unit:'c',greet:true,name:'',sound:false,haptic:true,webTab:'new',startApp:'',autolock:0,swipeSpot:true,recent:true,st:{inApp:true,time:true,date:true,wx:true,rem:true,net:true,apps:true,bat:true,cloud:true,timer:true},standby:0,focus:false,wake:false,ccSwipe:true,wsize:'auto',useScheme:true};
 TH.set=Object.assign({},DEF_SET,TH.ls.get('settings',{}));TH.set.st=Object.assign({},DEF_SET.st,TH.set.st||{});TH.DEF_SET=DEF_SET;
 TH.saveSet=()=>{TH.ls.set('settings',TH.set);applySet()};
 TH.WALLS={w1:'linear-gradient(160deg,#2E3B5C 0%,#1F2A44 55%,#3B2F4A 100%)',w2:'radial-gradient(circle at 20% 15%,#FF8C7C 0%,transparent 45%),radial-gradient(circle at 85% 80%,#FFB199 0%,transparent 40%),linear-gradient(160deg,#1F2A44,#2E3B5C)',
@@ -23,7 +23,7 @@ const BUILTIN_ORDER=['store','photos','camera','contacts','reminders','files','p
 let L=TH.ls.get('layout',null);
 function defaultLayout(){return {pages:[['camera','contacts','files','passwords','translate','voice','maps','weather','help']],dock:['store','photos','reminders','settings'],folders:{}}}
 if(!L)L=defaultLayout();
-TH.layout=()=>L;TH.reloadLayout=()=>{L=TH.ls.get('layout',null)||defaultLayout();normalize()};
+TH.layout=()=>L;TH.wlist=()=>{if(!L.widgets)L.widgets=[{id:'w1',type:'clock',cfg:{}},{id:'w2',type:'weather',cfg:{}},{id:'w3',type:'reminders',cfg:{}}];return L.widgets.filter(w=>TH.WT&&TH.WT[w.type])};TH.reloadLayout=()=>{L=TH.ls.get('layout',null)||defaultLayout();normalize()};
 function saveLayout(){TH.ls.set('layout',L)}
 TH.saveLayout=saveLayout;
 TH.appById=id=>{if(TH.apps[id])return TH.apps[id];const w=TH.webapps.find(x=>x.id===id);if(w)return Object.assign({web:true,name:w.name},w);if(L.folders[id])return {id,folder:true,name:L.folders[id].name,apps:L.folders[id].apps};return null};
@@ -31,19 +31,29 @@ function normalize(){const all=new Set([...L.pages.flat(),...L.dock,...Object.va
   // remove unknown
   const ok=id=>!!(TH.apps[id]||TH.webapps.find(w=>w.id===id)||L.folders[id]);L.pages=L.pages.map(p=>p.filter(ok));L.dock=L.dock.filter(ok);Object.values(L.folders).forEach(f=>f.apps=f.apps.filter(ok));
   // ensure every builtin present somewhere
-  BUILTIN_ORDER.forEach(id=>{if(TH.apps[id]&&!all.has(id))addToPages(id)});
+  L.hidden=L.hidden||[];BUILTIN_ORDER.forEach(id=>{if(TH.apps[id]&&!all.has(id)&&!L.hidden.includes(id))addToPages(id)});
   // remove empty folders
   Object.keys(L.folders).forEach(k=>{if(!L.folders[k].apps.length){delete L.folders[k];L.pages=L.pages.map(p=>p.filter(x=>x!==k));L.dock=L.dock.filter(x=>x!==k)}});
   L.pages=L.pages.filter((p,i)=>p.length||i===0);if(!L.pages.length)L.pages=[[]];saveLayout()}
 TH.cols=()=>Math.min(TH.set.cols,Math.max(4,Math.floor((innerWidth-40)/(TH.set.ic+22))));
-function fitRows(){const pg=$('#pages');const small=innerWidth<=600;const gap=small?14:18,pad=small?26:36;const H=(pg&&pg.clientHeight)||innerHeight-300;return Math.max(1,Math.floor((H-pad+gap)/(TH.set.ic+42+gap)))}
+function pgH(){const pg=$('#pages');return (pg&&pg.clientHeight)||innerHeight-300}
+function fitRows(){const small=innerWidth<=600;const gap=small?14:18,pad=small?26:36;return Math.max(1,Math.floor((pgH()-pad+gap)/(TH.set.ic+42+gap)))}
+/* metrics: shrink icons a little when needed so that 3 rows of apps always fit under the widgets */
+function metrics(){const small=innerWidth<=600;let gap=small?14:18;const pad=small?26:36;const H=pgH();let ic=TH.set.ic;const nw=TH.set.widgets?TH.wlist().length:0;
+  const wr=nw?Math.ceil(nw*2/TH.cols())*(TH.wCompact()?1:2):0;const want=wr+3;let rows=Math.floor((H-pad+gap)/(ic+42+gap));
+  if(rows<want){gap=Math.min(gap,12);ic=Math.max(48,Math.min(ic,Math.floor((H-pad+gap)/want-gap-38)));rows=Math.max(1,Math.floor((H-pad+gap)/(ic+38+gap)))}
+  return {ic,gap,rows,wr,lab:ic<TH.set.ic?38:42}}
+TH.metrics=metrics;
 TH.wCompact=()=>{const w=TH.set.wsize||'auto';return w==='auto'?fitRows()<5:w==='s'};
-function cap(i){const rows=fitRows();let c=rows*TH.cols();if(i===0&&TH.set.widgets)c-=Math.min(c,TH.wCompact()?6:12);return Math.max(i===0&&TH.set.widgets?0:1,c)}
+function cap(i){const m=metrics();let c=m.rows*TH.cols();if(i===0&&TH.set.widgets)c-=Math.min(c,TH.wlist().length*2*(TH.wCompact()?1:2));return Math.max(i===0&&TH.set.widgets?0:1,c)}
 /* visual pages: saved pages are split to fit the real screen height, so nothing gets cut off */
 let VP=[];function visual(){VP=[];L.pages.forEach((p,i)=>{const rest=p.slice();let guard=0;do{const c=cap(VP.length);VP.push({src:i,ids:rest.splice(0,Math.max(c,VP.length?1:0))});guard++}while(rest.length&&guard<50)})}
 function addToPages(id){for(let i=0;i<L.pages.length;i++){if(L.pages[i].length<cap(i)){L.pages[i].push(id);return}}L.pages.push([id])}
 TH.installWeb=w=>{if(!TH.webapps.find(x=>x.id===w.id))TH.webapps.push(w);TH.saveWeb();if(!L.pages.flat().includes(w.id)&&!L.dock.includes(w.id)&&!Object.values(L.folders).some(f=>f.apps.includes(w.id)))addToPages(w.id);saveLayout();render()};
 TH.uninstall=id=>{TH.webapps=TH.webapps.filter(x=>x.id!==id);TH.saveWeb();L.pages=L.pages.map(p=>p.filter(x=>x!==id));L.dock=L.dock.filter(x=>x!==id);Object.values(L.folders).forEach(f=>f.apps=f.apps.filter(x=>x!==id));normalize();render()};
+TH.hideApp=id=>{L.hidden=L.hidden||[];if(!L.hidden.includes(id))L.hidden.push(id);L.pages=L.pages.map(p=>p.filter(x=>x!==id));L.dock=L.dock.filter(x=>x!==id);Object.values(L.folders).forEach(f=>f.apps=f.apps.filter(x=>x!==id));normalize();render()};
+TH.onHome=id=>L.pages.flat().includes(id)||L.dock.includes(id)||Object.values(L.folders).some(f=>f.apps.includes(id));
+TH.addToHome=id=>{L.hidden=(L.hidden||[]).filter(x=>x!==id);if(!TH.onHome(id))addToPages(id);normalize();render();TH.toast('ホーム画面に追加しました','apps')};
 TH.isInstalled=id=>!!TH.webapps.find(x=>x.id===id);
 /* ---------- icons ---------- */
 const host=u=>{try{return new URL(u).hostname}catch(e){return ''}};
@@ -57,16 +67,18 @@ TH.webGlyph=webGlyph;
 /* ---------- render home ---------- */
 let page=0,editing=false;const badges={};
 TH.badge=(id,n)=>{badges[id]=n;const b=$(`.app[data-id="${id}"] .badge`);if(b){b.textContent=n;b.classList.toggle('hidden',!n)}};
-function appTile(id){const a=TH.appById(id);if(!a)return '';const rm=a.web||a.folder;return `<button class="app ${rm?'rm':''}" data-id="${esc(id)}">${TH.iconHTML(a)}<span class="badge ${badges[id]?'':'hidden'}">${badges[id]||''}</span><span class="del">${I('minus')}</span><span class="lbl">${esc(a.name)}</span></button>`}
-function widgets(){if(!TH.set.widgets)return '';return `<button class="wg" data-w="clock"><span class="h">${I('timer')}とけい</span><span class="big" id="wgT"></span><span class="sub" id="wgD"></span></button>
-  <button class="wg" data-w="weather"><span class="h">${I('sun')}<span id="wgWn">天気</span></span><span class="big" id="wgWt">--°</span><span class="sub" id="wgWs">読み込み中…</span></button>
-  <button class="wg" data-w="reminders"><span class="h">${I('checklist')}今日のリマインダー</span><ul id="wgR"><li>読み込み中…</li></ul></button>`}
+function appTile(id){const a=TH.appById(id);if(!a)return '';const rm=true;return `<button class="app ${rm?'rm':''}" data-id="${esc(id)}">${TH.iconHTML(a)}<span class="badge ${badges[id]?'':'hidden'}">${badges[id]||''}</span><span class="del">${I('minus')}</span><span class="lbl">${esc(a.name)}</span></button>`}
+function widgets(){if(!TH.set.widgets)return '';const cp=TH.wCompact();return TH.wlist().map(w=>{const d=TH.WT[w.type];let inner='';try{inner=d.render(w.cfg||{},cp,w)}catch(e){inner='<span class="sub">表示できません</span>'}return `<div class="wg wg-${w.type} ${d.cls||''}" data-wid="${w.id}" data-type="${w.type}" role="button" tabindex="0"><span class="del">${I('minus')}</span>${inner}</div>`}).join('')}
+function wireWidget(el){const w=TH.wlist().find(x=>x.id===el.dataset.wid);if(!w)return;const d=TH.WT[w.type];
+  el.addEventListener('click',e=>{if(e.target.closest('.del')&&editing){TH.removeWidget(w.id);return}if(editing||el._lp){el._lp=false;return}const a=e.target.closest('[data-act]');if(a&&d.action){e.stopPropagation();d.action(a.dataset.act,w,el,a);return}if(d.tap)d.tap(w,el);else if(d.app)TH.open(d.app)});
+  TH.longpress(el,()=>TH.widgetMenu(w,el))}
 function render(){const H=$('#home');H.classList.toggle('editing',editing);visual();
+  const m=metrics();const pg=$('#pages');pg.style.setProperty('--ic',m.ic+'px');pg.style.setProperty('--pgap',m.gap+'px');pg.style.setProperty('--lab',m.lab+'px');
   $('#strip').innerHTML=VP.map((v,i)=>`<div class="page ${i===0&&TH.wCompact()?'cw':''}" data-p="${i}">${i===0?widgets():''}${v.ids.map(appTile).join('')}</div>`).join('');
   $('#dock').innerHTML=L.dock.map(appTile).join('');
   page=Math.min(page,VP.length-1);dotsR();$('#strip').style.transform=`translateX(${-page*100}%)`;
   $('#editbar').classList.toggle('hidden',!editing);
-  $$('#home .app').forEach(wire);$$('#home .wg').forEach(w=>w.addEventListener('click',()=>{if(!editing)TH.open(w.dataset.w==='clock'?'weather':w.dataset.w)}));
+  $$('#home .app').forEach(wire);$$('#home .wg').forEach(wireWidget);
   updateWidgets()}
 TH.renderHome=render;
 function dotsR(){$('#dots').innerHTML=VP.length>1?VP.map((_,i)=>`<i class="${i===page?'on':''}"></i>`).join(''):''}
@@ -75,10 +87,10 @@ function wire(el){const id=el.dataset.id;
   TH.longpress(el,e=>{if(editing){startDrag(el,e);return}iconMenu(id,el)});
   el.addEventListener('pointerdown',e=>{if(editing){el._dt=setTimeout(()=>startDrag(el,e),160)}});el.addEventListener('pointerup',()=>clearTimeout(el._dt));}
 async function iconMenu(id,el){const a=TH.appById(id);const r=el.getBoundingClientRect();const items=[{t:'ホーム画面を編集',ic:'apps',v:'edit'}];if(order.includes(id))items.push({t:'アプリを終了（画面のキャッシュを消す）',ic:'x',v:'quit'});
-  if(!a.folder)items.push({t:'フォルダに入れる',ic:'folder',v:'folder'});if(a.web)items.push({t:'リンクをコピー',ic:'copy',v:'copy'},{t:'アプリの情報',ic:'info',v:'info'});if(a.folder)items.push({t:'名前を変える',ic:'edit',v:'ren'});if(a.web||a.folder)items.push({t:a.folder?'フォルダを解除':'アプリを削除',ic:'trash',v:'rm',red:true});
-  const v=await TH.menu(r.left,r.bottom+8,items);if(v==='edit')setEdit(true);if(v==='quit'){TH.closeApp(id);TH.toast('終了しました。次は最初から開きます','x')}if(v==='rm')removeAsk(id);if(v==='copy'){await TH.copy(a.url);TH.toast('リンクをコピーしました')}if(v==='info')TH.open('store',null,{info:id});if(v==='folder')toFolder(id);
+  if(!a.folder)items.push({t:'フォルダに入れる',ic:'folder',v:'folder'});if(a.web)items.push({t:'リンクをコピー',ic:'copy',v:'copy'},{t:'アプリの情報',ic:'info',v:'info'});if(a.folder)items.push({t:'名前を変える',ic:'edit',v:'ren'});items.push({t:a.folder?'フォルダを解除':a.web?'アプリを削除':'ホーム画面から取り除く',ic:a.web?'trash':'minus',v:'rm',red:!!a.web});items.push({t:'ウィジェットを追加',ic:'plus',v:'wadd'});
+  const v=await TH.menu(r.left,r.bottom+8,items);if(v==='edit')setEdit(true);if(v==='wadd')TH.widgetGallery();if(v==='quit'){TH.closeApp(id);TH.toast('終了しました。次は最初から開きます','x')}if(v==='rm')removeAsk(id);if(v==='copy'){await TH.copy(a.url);TH.toast('リンクをコピーしました')}if(v==='info')TH.open('store',null,{info:id});if(v==='folder')toFolder(id);
   if(v==='ren'){const n=await TH.prompt('フォルダの名前',a.name);if(n){L.folders[id].name=n;saveLayout();render()}}}
-async function removeAsk(id){const a=TH.appById(id);if(a.folder){if(await TH.confirm('フォルダを解除しますか？','中のアプリはホーム画面にもどります','解除')){const ap=L.folders[id].apps;L.pages=L.pages.map(p=>{const i=p.indexOf(id);if(i>=0)p.splice(i,1,...ap);return p});L.dock=L.dock.filter(x=>x!==id);delete L.folders[id];normalize();render()}return}
+async function removeAsk(id){const a=TH.appById(id);if(!a.web&&!a.folder){if(await TH.confirm(`「${esc(a.name)}」をホーム画面から取り除きますか？`,'アプリは消えません。アプリ一覧（上から下にスワイプ）からいつでも開けて、ホーム画面にもどせます。','取り除く')){TH.hideApp(id);TH.toast('ホーム画面から取り除きました','apps')}return}if(a.folder){if(await TH.confirm('フォルダを解除しますか？','中のアプリはホーム画面にもどります','解除')){const ap=L.folders[id].apps;L.pages=L.pages.map(p=>{const i=p.indexOf(id);if(i>=0)p.splice(i,1,...ap);return p});L.dock=L.dock.filter(x=>x!==id);delete L.folders[id];normalize();render()}return}
   if(await TH.confirm(`「${esc(a.name)}」を削除しますか？`,'ホーム画面からなくなります。アプリストアからまた入れられます。','削除',true)){TH.uninstall(id);TH.toast('削除しました','trash')}}
 async function toFolder(id){const fs=Object.entries(L.folders);const items=fs.map(([k,f])=>({t:f.name,ic:'folder',v:k}));items.push({t:'新しいフォルダ',ic:'plus',v:'__new'});const v=await TH.menu(innerWidth/2-120,innerHeight/3,items);if(!v)return;
   let fid=v;if(v==='__new'){const n=await TH.prompt('新しいフォルダ','','フォルダの名前');if(!n)return;fid='f_'+TH.uid();L.folders[fid]={name:n,apps:[]};const pi=L.pages.findIndex(p=>p.includes(id));if(pi>=0){L.pages[pi].splice(L.pages[pi].indexOf(id),0,fid)}else addToPages(fid)}
@@ -116,15 +128,22 @@ TH.dateStr=(d=new Date())=>`${d.getMonth()+1}月${d.getDate()}日（${TH.WD[d.ge
 let wx=null,wxT=0;
 TH.wxCodes=c=>c===0?['はれ','sun']:c<=2?['はれ時々くもり','sun']:c===3?['くもり','cloud']:c<=48?['きり','fog']:c<=57?['きりさめ','rain']:c<=67?['雨','rain']:c<=77?['雪','snow']:c<=82?['にわか雨','rain']:c<=86?['にわか雪','snow']:['かみなり','storm'];
 TH.greeting=()=>{const h=new Date().getHours();const g=h<4?'こんばんは':h<11?'おはよう':h<17?'こんにちは':'こんばんは';return g+(TH.set.name?`、${TH.set.name}`:'')};
-async function updateWidgets(){const t=$('#wgT');if(t){t.textContent=TH.timeStr(new Date(),TH.set.sec);$('#wgD').innerHTML=TH.esc(TH.dateStr())+(TH.set.greet?`<br><b style="color:var(--coral)">${TH.esc(TH.greeting())}</b>`:'')}
-  try{if(!$('#wgR')){const rs=(await TH.db.all('reminders')).filter(r=>!r.done&&r.due&&new Date(r.due)>new Date()&&new Date(r.due)<=new Date(new Date().setHours(23,59,59)));TH.nextRem=rs.sort((a,b)=>new Date(a.due)-new Date(b.due))[0]||null}}catch(e){}
-  if($('#wgR')){try{const rs=(await TH.db.all('reminders')).filter(r=>!r.done&&r.due&&new Date(r.due)<=new Date(new Date().setHours(23,59,59)));TH.nextRem=rs.sort((a,b)=>new Date(a.due)-new Date(b.due)).find(r=>new Date(r.due)>new Date())||null;$('#wgR').innerHTML=rs.length?rs.slice(0,4).map(r=>`<li>${esc(r.title)}</li>`).join(''):'<li style="opacity:.6">今日の予定はありません</li>';TH.badge('reminders',rs.length)}catch(e){}}
-  if($('#wgWt')||TH.set.st.wx){if(!wx||Date.now()-wxT>30*60e3){wxT=Date.now();try{const {lat,lon,name}=TH.set.wx;const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1${TH.set.unit==='f'?'&temperature_unit=fahrenheit':''}`);const j=await r.json();wx={n:name,t:Math.round(j.current.temperature_2m),c:j.current.weather_code,hi:Math.round(j.daily.temperature_2m_max[0]),lo:Math.round(j.daily.temperature_2m_min[0])}}catch(e){wx=wx||null}}
-    TH.wxNow=wx;if(!$('#wgWt'))return;if(wx){$('#wgWn').textContent=wx.n;$('#wgWt').textContent=wx.t+'°';$('#wgWs').textContent=`${TH.wxCodes(wx.c)[0]}　最高${wx.hi}° 最低${wx.lo}°`}else $('#wgWs').textContent='天気を読み込めませんでした'}}
+async function updateWidgets(){
+  try{const all=(await TH.db.all('reminders')).filter(r=>!r.done);const end=new Date(new Date().setHours(23,59,59));const today=all.filter(r=>r.due&&new Date(r.due)<=end).sort((a,b)=>new Date(a.due)-new Date(b.due));TH.todayRems=today;
+    TH.nextRem=today.find(r=>new Date(r.due)>new Date())||null;TH.badge('reminders',today.length)}catch(e){}
+  const needWx=TH.set.st.wx||TH.wlist().some(w=>w.type==='weather');
+  if(needWx&&(!wx||Date.now()-wxT>30*60e3)){wxT=Date.now();try{const {lat,lon,name}=TH.set.wx;const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1${TH.set.unit==='f'?'&temperature_unit=fahrenheit':''}`);const j=await r.json();wx={n:name,t:Math.round(j.current.temperature_2m),c:j.current.weather_code,hi:Math.round(j.daily.temperature_2m_max[0]),lo:Math.round(j.daily.temperature_2m_min[0]),rain:j.daily.precipitation_probability_max?j.daily.precipitation_probability_max[0]:null}}catch(e){wx=wx||null}}
+  TH.wxNow=wx;TH.tickWidgets(true)}
+TH.tickWidgets=full=>{$$('#home .wg').forEach(el=>{const d=TH.WT&&TH.WT[el.dataset.type];if(!d||!d.update)return;if(!full&&!d.tick)return;const w=TH.wlist().find(x=>x.id===el.dataset.wid);try{d.update(el,(w&&w.cfg)||{},TH.wCompact(),w)}catch(e){}})};
 TH.updateWidgets=updateWidgets;
 /* ---------- app windows ---------- */
 const wins={};let order=[];TH.current=null;
-TH.open=(id,fromEl,arg)=>{const a=TH.appById(id);if(!a)return;if(a.web){recent(id);TH.openURL(a.url);return}
+TH.launch=a=>{const sc=a.scheme||((TH.CATALOG||[]).find(c=>c.id===a.id)||{}).scheme;const fails=TH.ls.get('schfail',{});if(!sc||TH.set.useScheme===false||fails[a.id]){TH.openURL(a.url);return}
+  let left=false,blur=false;const vh=()=>{if(document.hidden)left=true};const bl=()=>{blur=true};document.addEventListener('visibilitychange',vh);addEventListener('pagehide',vh);addEventListener('blur',bl);
+  const done=()=>{document.removeEventListener('visibilitychange',vh);removeEventListener('pagehide',vh);removeEventListener('blur',bl)};
+  const check=async()=>{done();if(left||document.hidden)return;fails[a.id]=1;TH.ls.set('schfail',fails);if(await TH.confirm(`「${esc(a.name)}」のアプリを開けませんでした`,'アプリが入っていないようです。Webで開きますか？次からはWebで開きます（設定 → アプリ でもどせます）','Webで開く'))TH.openURL(a.url)};
+  try{location.href=sc}catch(e){}setTimeout(()=>{if(left||document.hidden){done();return}if(blur)setTimeout(check,4000);else check()},1800)};
+TH.open=(id,fromEl,arg)=>{const a=TH.appById(id);if(!a)return;if(a.web){recent(id);TH.launch(a);return}
   closeSpot();closeSw();let w=wins[id];
   if(!w){w=document.createElement('div');w.className='win opening';w.dataset.app=id;$('#apps').appendChild(w);wins[id]=w;
     const body=document.createElement('div');body.style.cssText='flex:1;display:flex;flex-direction:column;min-height:0';w.appendChild(body);
@@ -168,7 +187,7 @@ TH.spot=()=>{if(TH.current)TH.goHome();closeSw();const s=$('#spot');s.classList.
 function closeSpot(){$('#spot').classList.remove('on');$('#spotq').blur();$('#spot').style.transform=''}
 async function search(q){const res=$('#spotres');q=q.trim().toLowerCase();const out=[];
   const apps=[...Object.values(TH.apps),...TH.webapps.map(w=>TH.appById(w.id))];
-  if(!q){const rec=(TH.set.recent?TH.ls.get('recent',[]):[]).map(TH.appById).filter(a=>a&&!a.folder).slice(0,8);const tile=a=>`<button class="app" data-open="${a.id}">${TH.iconHTML(a)}${order.includes(a.id)?'<span class="live"></span>':''}<span class="lbl">${esc(a.name)}</span></button>`;
+  if(!q){const rec=(TH.set.recent?TH.ls.get('recent',[]):[]).map(TH.appById).filter(a=>a&&!a.folder).slice(0,8);const tile=a=>`<button class="app" data-open="${a.id}">${TH.iconHTML(a)}${order.includes(a.id)?'<span class="live"></span>':''}${TH.onHome(a.id)?'':'<span class="offhome">'+I('plus')+'</span>'}<span class="lbl">${esc(a.name)}</span></button>`;
     const secs=TH.sortedApps();res.innerHTML=(rec.length?`<div class="gt lh">最近使ったアプリ</div><div class="libg">${rec.map(tile).join('')}</div>`:'')+`<div class="gt lh">すべてのアプリ（${apps.length}）</div>`+secs.map(([h,list])=>`<div class="lsec"><div class="lk">${h}</div><div class="libg">${list.map(tile).join('')}</div></div>`).join('');wireRes();return}
   apps.filter(a=>a.name.toLowerCase().includes(q)).forEach(a=>out.push({g:'アプリ',ic:TH.iconHTML(a,36),t:a.name,s:a.web?host(a.url):'標準アプリ',fn:()=>TH.open(a.id)}));
   try{(await TH.db.all('contacts')).filter(c=>((c.last||'')+(c.first||'')+(c.yomi||'')+(c.phone||[]).join('')).toLowerCase().includes(q)).slice(0,5).forEach(c=>out.push({g:'連絡先',ic:`<span class="ri">${I('contact')}</span>`,t:(c.last||'')+' '+(c.first||''),s:(c.phones&&c.phones[0]&&c.phones[0].v)||'',fn:()=>TH.open('contacts',null,{id:c.id})}))}catch(e){}
@@ -177,7 +196,8 @@ async function search(q){const res=$('#spotres');q=q.trim().toLowerCase();const 
   out.push({g:'Web',ic:`<span class="ri">${I('globe')}</span>`,t:`「${q}」をWebで検索`,s:'google.com',fn:()=>TH.openURL('https://www.google.com/search?q='+encodeURIComponent(q))});
   let g='';res.innerHTML=out.map((o,i)=>{const h=o.g!==g?`${g?'</div>':''}<div class="gt" style="color:#fff">${o.g}</div><div class="group">`:'';g=o.g;return h+`<button class="row" data-i="${i}">${o.ic}<span class="t"><b>${esc(o.t)}</b><small>${esc(o.s)}</small></span></button>`}).join('')+'</div>';
   res.querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click',()=>{closeSpot();out[+b.dataset.i].fn()}));wireRes()}
-function wireRes(){$$('#spotres [data-open]').forEach(b=>b.addEventListener('click',()=>{closeSpot();TH.open(b.dataset.open)}))}
+function wireRes(){$$('#spotres [data-open]').forEach(b=>{b.addEventListener('click',()=>{if(b._lp){b._lp=false;return}closeSpot();TH.open(b.dataset.open)});TH.longpress(b,async e=>{const id=b.dataset.open;const on=TH.onHome(id);const a=TH.appById(id);const items=[{t:'開く',ic:'play',v:'open'}];if(!on)items.push({t:'ホーム画面に追加',ic:'plus',v:'add'});else if(!a.web)items.push({t:'ホーム画面から取り除く',ic:'minus',v:'hide'});if(a.web)items.push({t:'アプリの情報',ic:'info',v:'info'});
+    const v=await TH.menu(e.clientX,e.clientY,items);if(v==='open'){closeSpot();TH.open(id)}if(v==='add'){TH.addToHome(id);search($('#spotq').value)}if(v==='hide'){TH.hideApp(id);search($('#spotq').value)}if(v==='info'){closeSpot();TH.open('store',null,{info:id})}})})}
 /* ---------- lock ---------- */
 let pinBuf='';
 TH.lock=()=>{const l=$('#lock');l.style.transition='none';l.classList.remove('gone');void l.offsetHeight;requestAnimationFrame(()=>requestAnimationFrame(()=>{l.style.transition=''}));l.innerHTML=`<div class="ld" id="lkD"></div><div class="lt" id="lkT"></div><div id="lkPad" class="hidden" style="display:flex;flex-direction:column;align-items:center"><div style="font-weight:700;margin-top:30px">パスコードを入力</div><div class="pin">${'<i></i>'.repeat(4)}</div><div class="pad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button data-k="${k}">${k}</button>`).join('')}</div></div><div class="hint" id="lkH">${I('lock')} 上にスワイプかタップでひらく</div>`;const lb=document.createElement('div');lb.className='lbg';lb.style.background=$('#wall').style.background||TH.WALLS.w1;l.prepend(lb);
@@ -189,8 +209,8 @@ function unlock(){$('#lock').classList.add('gone');updateWidgets()}
 /* ---------- boot ---------- */
 TH.boot=()=>{applySet();normalize();render();wirePages();
   $('#spotq').addEventListener('input',e=>search(e.target.value));$('#spot').addEventListener('click',e=>{if(e.target.id==='spot')closeSpot()});$('#spotx').addEventListener('click',closeSpot);
-  $('#editDone').addEventListener('click',()=>setEdit(false));$('#editAdd').addEventListener('click',()=>{setEdit(false);TH.open('store')});$('#searchPill').addEventListener('click',()=>TH.spot());
-  setInterval(()=>{const t=$('#stT');if(t)t.textContent=TH.timeStr();const d=$('#stD');if(d)d.textContent=TH.dateStr();if($('#wgT')){$('#wgT').textContent=TH.timeStr(new Date(),TH.set.sec);}if($('#lkT')&&!$('#lock').classList.contains('gone'))$('#lkT').textContent=TH.timeStr().replace(/^午[前後] /,'')},1000);
+  $('#editDone').addEventListener('click',()=>setEdit(false));$('#editAdd').addEventListener('click',()=>{setEdit(false);TH.open('store')});$('#editW').addEventListener('click',()=>TH.widgetGallery());$('#searchPill').addEventListener('click',()=>TH.spot());
+  setInterval(()=>{const t=$('#stT');if(t)t.textContent=TH.timeStr();const d=$('#stD');if(d)d.textContent=TH.dateStr();TH.tickWidgets(false);if($('#lkT')&&!$('#lock').classList.contains('gone'))$('#lkT').textContent=TH.timeStr().replace(/^午[前後] /,'')},1000);
   setInterval(updateWidgets,60000);addEventListener('resize',()=>{document.documentElement.style.setProperty('--cols',TH.cols());normalize();render()});
   addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key===' '){e.preventDefault();TH.spot()}if(e.key==='Escape'){if($('#spot').classList.contains('on'))closeSpot();else if(TH.current)TH.goHome()}});
   if(TH.set.lock||TH.set.pin)TH.lock();else $('#lock').classList.add('gone');
