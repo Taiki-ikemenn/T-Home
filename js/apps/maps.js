@@ -1,7 +1,7 @@
 /* マップ（Leaflet + OpenStreetMap） */
 (function(){
 const {$,$$,esc}=TH;
-const pinIcon=(c='#FF6B57')=>L.divIcon({className:'',html:`<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43C17 43 32 27 32 16A15 15 0 0 0 2 16C2 27 17 43 17 43Z" fill="${c}" stroke="#fff" stroke-width="3"/><circle cx="17" cy="16" r="5.5" fill="#fff"/></svg>`,iconSize:[34,44],iconAnchor:[17,43]});
+const pinIcon=(c=TH.accent())=>L.divIcon({className:'',html:`<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43C17 43 32 27 32 16A15 15 0 0 0 2 16C2 27 17 43 17 43Z" fill="${c}" stroke="#fff" stroke-width="3"/><circle cx="17" cy="16" r="5.5" fill="#fff"/></svg>`,iconSize:[34,44],iconAnchor:[17,43]});
 const meIcon=()=>L.divIcon({className:'',html:'<div style="width:20px;height:20px;border-radius:50%;background:#1F2A44;border:4px solid #fff;box-shadow:0 0 0 8px rgba(31,42,68,.18)"></div>',iconSize:[20,20],iconAnchor:[10,10]});
 const CATS=[['🏠','home','自宅'],['🏢','work','職場'],['⭐','star','お気に入り'],['🍴','food','ごはん'],['🛒','shop','お店'],['🌳','park','おでかけ']];
 const CI={home:'home',work:'grid',star:'star',food:'heart',shop:'store',park:'flag'};

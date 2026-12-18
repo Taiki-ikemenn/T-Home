@@ -35,7 +35,7 @@ const FEAT=[['まず入れたい定番',['w_youtube','w_google','w_line','w_gmai
 const host=u=>{try{return new URL(u).hostname}catch(e){return ''}};
 function iconFor(a,size=64){return TH.iconHTML(Object.assign({web:true},a),size)}
 TH.reg('store',{name:'アプリストア',icon:'store',color:'coral',
-  open(el,ctx){let tab='today',cat='all',q='';
+  open(el,ctx){let tab=ctx.arg&&ctx.arg.tab||'today',cat='all',q='';
     el.innerHTML=`<div class="main" id="stMain" style="flex:1"></div><div class="tabs">${[['today','おすすめ','star'],['find','さがす','search'],['add','自分で追加','plus'],['mine','入れたアプリ','apps']].map(([k,n,i])=>`<button data-t="${k}">${I(i)}${n}</button>`).join('')}</div>`;
     $$('[data-t]',el).forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.t;draw()}));
     const M=$('#stMain',el);
@@ -87,5 +87,5 @@ TH.reg('store',{name:'アプリストア',icon:'store',color:'coral',
       wireRows()}
     draw();if(ctx.arg&&ctx.arg.info)setTimeout(()=>detail(ctx.arg.info),300);
     this._el=el;},
-  onArg(arg){if(arg.info&&TH.storeDetail)TH.storeDetail(arg.info)}});
+  onArg(arg){if(arg.info&&TH.storeDetail)TH.storeDetail(arg.info);if(arg.tab){const b=document.querySelector(`.win [data-t="${arg.tab}"]`);b&&b.click()}}});
 })();

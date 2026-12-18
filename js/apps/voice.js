@@ -34,7 +34,7 @@ TH.reg('voice',{name:'ボイスメモ',icon:'mic',color:'coral',
       const bk=$('[data-back]',VD);bk&&bk.addEventListener('click',()=>{cur=null;list();detail()});$('[data-rn]',VD).addEventListener('click',()=>act(m,'r'));$('[data-sh]',VD).addEventListener('click',()=>act(m,'s'));$('[data-sf]',VD).addEventListener('click',()=>act(m,'f'));$('[data-dl]',VD).addEventListener('click',()=>act(m,'d'));
       requestAnimationFrame(up)}
     function drawPeaks(c,pk,p){if(!c)return;const d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.scale(d,d);const n=Math.max(1,Math.floor(w/5));const cs=getComputedStyle(document.documentElement);
-      for(let i=0;i<n;i++){const v=pk.length?pk[Math.floor(i/n*pk.length)]:.1;const bh=Math.max(3,v*h*.95);g.fillStyle=i/n<p?'#FF6B57':cs.getPropertyValue('--tx3')||'#aaa';g.beginPath();g.roundRect?g.roundRect(i*5,(h-bh)/2,3,bh,1.5):g.rect(i*5,(h-bh)/2,3,bh);g.fill()}}
+      for(let i=0;i<n;i++){const v=pk.length?pk[Math.floor(i/n*pk.length)]:.1;const bh=Math.max(3,v*h*.95);g.fillStyle=i/n<p?TH.accent():cs.getPropertyValue('--tx3')||'#aaa';g.beginPath();g.roundRect?g.roundRect(i*5,(h-bh)/2,3,bh,1.5):g.rect(i*5,(h-bh)/2,3,bh);g.fill()}}
     /* 録音 */
     const recBtn=$('[data-rec]',el),dot=recBtn.querySelector('i'),pz=$('[data-pz]',el),cn=$('[data-cn]',el);
     function uiRec(on){dot.style.borderRadius=on?'10px':'50%';dot.style.width=dot.style.height=on?'30px':'54px';cv.style.display=$('#vt',el).style.display=on?'block':'none';pz.classList.toggle('hidden',!on);cn.classList.toggle('hidden',!on)}
@@ -51,7 +51,7 @@ TH.reg('voice',{name:'ボイスメモ',icon:'mic',color:'coral',
       const loop=()=>{S.raf=requestAnimationFrame(loop);const now=performance.now();if(mr.state==='recording')elapsed+=now-last;last=now;an.getByteTimeDomainData(buf);let s=0;for(const v of buf){const x=(v-128)/128;s+=x*x}const rms=Math.sqrt(s/buf.length);
         if(mr.state==='recording'){acc+=1;if(acc%3===0)peaks.push(rms);live.push(rms);if(live.length>200)live.shift()}
         const ms=elapsed;$('#vt',el).textContent=`${TH.pad(Math.floor(ms/60000))}:${TH.pad(Math.floor(ms/1000)%60)}.${Math.floor(ms/100)%10}`;
-        const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==w*d){cv.width=w*d;cv.height=h*d}ctx2.setTransform(d,0,0,d,0,0);ctx2.clearRect(0,0,w,h);ctx2.fillStyle='#FF6B57';const bw=4,gap=2,cols=Math.floor(w/(bw+gap));const lv=live.slice(-cols);
+        const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==w*d){cv.width=w*d;cv.height=h*d}ctx2.setTransform(d,0,0,d,0,0);ctx2.clearRect(0,0,w,h);ctx2.fillStyle=TH.accent();const bw=4,gap=2,cols=Math.floor(w/(bw+gap));const lv=live.slice(-cols);
         lv.forEach((v,i)=>{const bh=Math.max(2,Math.min(h,v*h*4));ctx2.fillRect(w-(lv.length-i)*(bw+gap),(h-bh)/2,bw,bh)})};loop()}
     recBtn.addEventListener('click',()=>{if(S.rec)S.rec.mr.stop();else start()});pz.addEventListener('click',()=>S.rec&&S.rec.pause());cn.addEventListener('click',()=>S.rec&&S.rec.cancel());
     $('#vq',el).addEventListener('input',e=>{q=e.target.value;list()});

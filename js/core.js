@@ -1,5 +1,5 @@
 /* T-Home core: icons, storage, UI helpers */
-const TH=window.TH={apps:{},ver:'1.0.0'};
+const TH=window.TH={apps:{},ver:'1.1.0'};
 /* ---------- icons (one line style: 24px grid, 1.8 stroke, round caps) ---------- */
 const P={
  home:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
@@ -122,7 +122,7 @@ TH.menu=(x,y,items)=>new Promise(res=>{const sc=scrim(()=>done(null));sc.style.b
   const w=240,h=items.length*52;el.style.left=Math.max(10,Math.min(innerWidth-w-10,x))+'px';el.style.top=Math.max(10,Math.min(innerHeight-h-20,y))+'px';requestAnimationFrame(()=>el.classList.add('on'));
   function done(v){el.classList.remove('on');sc.remove();setTimeout(()=>el.remove(),200);res(v)}el.querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click',()=>done(items[+b.dataset.i].v)))});
 /* long press helper */
-TH.longpress=(el,fn,ms=480)=>{let t=null,sx=0,sy=0;el.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;t=setTimeout(()=>{t=null;el._lp=true;fn(e)},ms)});const cancel=()=>{clearTimeout(t);t=null};el.addEventListener('pointerup',cancel);el.addEventListener('pointerleave',cancel);el.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>10)cancel()});el.addEventListener('click',e=>{if(el._lp){e.stopPropagation();e.preventDefault();el._lp=false}},true);el.addEventListener('contextmenu',e=>e.preventDefault())};
+TH.longpress=(el,fn,ms=480)=>{let t=null,sx=0,sy=0;el.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;t=setTimeout(()=>{t=null;el._lp=true;if(TH.set&&TH.set.haptic&&navigator.vibrate)navigator.vibrate(12);fn(e)},ms)});const cancel=()=>{clearTimeout(t);t=null};el.addEventListener('pointerup',cancel);el.addEventListener('pointerleave',cancel);el.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>10)cancel()});el.addEventListener('click',e=>{if(el._lp){e.stopPropagation();e.preventDefault();el._lp=false}},true);el.addEventListener('contextmenu',e=>e.preventDefault())};
 /* files */
 TH.pick=(accept,multi)=>new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept||'';i.multiple=!!multi;i.onchange=()=>res([...i.files]);i.click()});
 TH.imgToData=(file,max=1600,q=.86)=>new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',q))};img.onerror=rej;img.src=u});
@@ -135,4 +135,4 @@ TH.head=(title,{back,right=''}={})=>`<div class="ah">${back?`<button class="back
 /* app registry */
 TH.reg=(id,def)=>{TH.apps[id]=Object.assign({id,builtin:true},def)};
 /* open external link (universal link → native app if installed) */
-TH.openURL=url=>{const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
+TH.openURL=url=>{if(TH.set&&TH.set.webTab==='same'){location.href=url;return}const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};

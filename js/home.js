@@ -1,13 +1,19 @@
 /* T-Home launcher: home screen, dock, pages, edit, folders, windows, switcher, spotlight, lock */
 (function(){
 const {$,$$,esc}=TH;
-const DEF_SET={theme:'light',wall:'w1',ic:76,cols:6,labels:true,pin:'',lock:false,h24:true,widgets:true,wx:{name:'東京',lat:35.68,lon:139.76},sec:false};
+const DEF_SET={theme:'light',wall:'w1',ic:76,cols:6,labels:true,pin:'',lock:false,h24:true,widgets:true,wx:{name:'東京',lat:35.68,lon:139.76},sec:false,acc:'#FF6B57',fz:1,motion:true,contrast:false,bold:false,dock:true,dots:true,spill:true,wblur:0,wdim:0,shape:'r',unit:'c',greet:true,name:'',sound:false,haptic:true,webTab:'new',startApp:'',autolock:0,swipeSpot:true,recent:true};
 TH.set=Object.assign({},DEF_SET,TH.ls.get('settings',{}));
 TH.saveSet=()=>{TH.ls.set('settings',TH.set);applySet()};
 TH.WALLS={w1:'linear-gradient(160deg,#2E3B5C 0%,#1F2A44 55%,#3B2F4A 100%)',w2:'radial-gradient(circle at 20% 15%,#FF8C7C 0%,transparent 45%),radial-gradient(circle at 85% 80%,#FFB199 0%,transparent 40%),linear-gradient(160deg,#1F2A44,#2E3B5C)',
   w3:'linear-gradient(170deg,#F7F3EC 0%,#EFE8DC 50%,#FFD6CC 100%)',w4:'radial-gradient(ellipse at 30% 110%,#FF6B57 0%,transparent 55%),linear-gradient(180deg,#1F2A44 0%,#34446A 100%)',
   w5:'repeating-linear-gradient(135deg,#1F2A44 0 60px,#243152 60px 120px)',w6:'radial-gradient(circle at 70% 30%,#F7F3EC 0 6%,transparent 6.5%),radial-gradient(circle at 70% 30%,rgba(247,243,236,.15) 0 30%,transparent 31%),linear-gradient(180deg,#141B2D,#2E3B5C)'};
-function applySet(){const s=TH.set,h=document.documentElement;const dark=s.theme==='dark'||(s.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);h.dataset.theme=dark?'dark':'light';h.dataset.labels=s.labels?'on':'off';
+const hex2rgb=c=>{c=c.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');const n=parseInt(c,16);return [n>>16&255,n>>8&255,n&255]};
+TH.mix=(c,t,a)=>{const x=hex2rgb(c),y=hex2rgb(t);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*a).toString(16).padStart(2,'0')).join('')};
+TH.accent=()=>TH.set.acc||'#FF6B57';
+function applySet(){const s=TH.set,h=document.documentElement;const ac=s.acc||'#FF6B57';h.style.setProperty('--coral',ac);h.style.setProperty('--coral2',TH.mix(ac,'#ffffff',.22));h.style.setProperty('--accRGB',hex2rgb(ac).join(','));
+  h.style.setProperty('--zoom',s.fz);h.style.setProperty('--icr',{r:.24,c:.5,s:.1,q:.32}[s.shape]||.24);
+  h.dataset.motion=s.motion?'on':'off';h.dataset.contrast=s.contrast?'on':'off';h.dataset.bold=s.bold?'on':'off';h.dataset.dock=s.dock?'on':'off';h.dataset.dots=s.dots?'on':'off';h.dataset.spill=s.spill?'on':'off';
+  const wl=$('#wall');if(wl)wl.style.filter=`blur(${s.wblur}px) brightness(${1-s.wdim/100})`;const dark=s.theme==='dark'||(s.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);h.dataset.theme=dark?'dark':'light';h.dataset.labels=s.labels?'on':'off';
   h.style.setProperty('--ic',s.ic+'px');h.style.setProperty('--cols',TH.cols());const w=$('#wall');if(s.wall==='photo'){TH.db.get('kv','wall').then(r=>{w.style.background=r?`center/cover url(${r.v})`:TH.WALLS.w1})}else w.style.background=TH.WALLS[s.wall]||TH.WALLS.w1;
   document.querySelector('meta[name=theme-color]')&&document.querySelector('meta[name=theme-color]').setAttribute('content',dark?'#141B2D':'#1F2A44')}
 TH.applySet=applySet;
@@ -98,16 +104,17 @@ function wirePages(){const pg=$('#pages');let sx=null,sy=null,dx=0,mode=null;
   pg.addEventListener('pointerdown',e=>{if(drag||e.target.closest('.app,.wg')&&editing)return;sx=e.clientX;sy=e.clientY;dx=0;mode=null});
   pg.addEventListener('pointermove',e=>{if(sx==null||drag)return;const mx=e.clientX-sx,my=e.clientY-sy;if(!mode&&Math.hypot(mx,my)>12)mode=Math.abs(mx)>Math.abs(my)?'h':'v';if(mode==='h'){dx=mx;$('#strip').style.transition='none';$('#strip').style.transform=`translateX(calc(${-page*100}% + ${dx}px))`}});
   const end=e=>{if(sx==null)return;const my=e.clientY-sy;$('#strip').style.transition='';if(mode==='h'){if(dx<-60&&page<L.pages.length-1)page++;else if(dx>60&&page>0)page--;$('#strip').style.transform=`translateX(${-page*100}%)`;$('#dots').innerHTML=L.pages.length>1?L.pages.map((_,i)=>`<i class="${i===page?'on':''}"></i>`).join(''):''}
-    else if(mode==='v'&&my>80&&!editing)TH.spot();sx=null;mode=null};pg.addEventListener('pointerup',end);pg.addEventListener('pointercancel',end);
+    else if(mode==='v'&&my>80&&!editing&&TH.set.swipeSpot)TH.spot();sx=null;mode=null};pg.addEventListener('pointerup',end);pg.addEventListener('pointercancel',end);
   pg.addEventListener('click',e=>{if(editing&&!e.target.closest('.app'))setEdit(false)})}
 /* ---------- widgets ---------- */
 TH.timeStr=(d=new Date(),sec)=>{let h=d.getHours(),pre='';if(!TH.set.h24){pre=h<12?'午前 ':'午後 ';h=h%12||12}return pre+h+':'+TH.pad(d.getMinutes())+(sec?':'+TH.pad(d.getSeconds()):'')};
 TH.dateStr=(d=new Date())=>`${d.getMonth()+1}月${d.getDate()}日（${TH.WD[d.getDay()]}）`;
 let wx=null,wxT=0;
 TH.wxCodes=c=>c===0?['はれ','sun']:c<=2?['はれ時々くもり','sun']:c===3?['くもり','cloud']:c<=48?['きり','fog']:c<=57?['きりさめ','rain']:c<=67?['雨','rain']:c<=77?['雪','snow']:c<=82?['にわか雨','rain']:c<=86?['にわか雪','snow']:['かみなり','storm'];
-async function updateWidgets(){const t=$('#wgT');if(t){t.textContent=TH.timeStr();$('#wgD').textContent=TH.dateStr()}
+TH.greeting=()=>{const h=new Date().getHours();const g=h<4?'こんばんは':h<11?'おはよう':h<17?'こんにちは':'こんばんは';return g+(TH.set.name?`、${TH.set.name}`:'')};
+async function updateWidgets(){const t=$('#wgT');if(t){t.textContent=TH.timeStr(new Date(),TH.set.sec);$('#wgD').innerHTML=TH.esc(TH.dateStr())+(TH.set.greet?`<br><b style="color:var(--coral)">${TH.esc(TH.greeting())}</b>`:'')}
   if($('#wgR')){try{const rs=(await TH.db.all('reminders')).filter(r=>!r.done&&r.due&&new Date(r.due)<=new Date(new Date().setHours(23,59,59)));$('#wgR').innerHTML=rs.length?rs.slice(0,4).map(r=>`<li>${esc(r.title)}</li>`).join(''):'<li style="opacity:.6">今日の予定はありません</li>';TH.badge('reminders',rs.length)}catch(e){}}
-  if($('#wgWt')){if(!wx||Date.now()-wxT>30*60e3){wxT=Date.now();try{const {lat,lon,name}=TH.set.wx;const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`);const j=await r.json();wx={n:name,t:Math.round(j.current.temperature_2m),c:j.current.weather_code,hi:Math.round(j.daily.temperature_2m_max[0]),lo:Math.round(j.daily.temperature_2m_min[0])}}catch(e){wx=wx||null}}
+  if($('#wgWt')){if(!wx||Date.now()-wxT>30*60e3){wxT=Date.now();try{const {lat,lon,name}=TH.set.wx;const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1${TH.set.unit==='f'?'&temperature_unit=fahrenheit':''}`);const j=await r.json();wx={n:name,t:Math.round(j.current.temperature_2m),c:j.current.weather_code,hi:Math.round(j.daily.temperature_2m_max[0]),lo:Math.round(j.daily.temperature_2m_min[0])}}catch(e){wx=wx||null}}
     if(wx){$('#wgWn').textContent=wx.n;$('#wgWt').textContent=wx.t+'°';$('#wgWs').textContent=`${TH.wxCodes(wx.c)[0]}　最高${wx.hi}° 最低${wx.lo}°`}else $('#wgWs').textContent='天気を読み込めませんでした'}}
 TH.updateWidgets=updateWidgets;
 /* ---------- app windows ---------- */
@@ -141,7 +148,7 @@ TH.spot=()=>{const s=$('#spot');s.classList.add('on');const inp=$('#spotq');inp.
 function closeSpot(){$('#spot').classList.remove('on');$('#spotq').blur()}
 async function search(q){const res=$('#spotres');q=q.trim().toLowerCase();const out=[];
   const apps=[...Object.values(TH.apps),...TH.webapps.map(w=>TH.appById(w.id))];
-  if(!q){const rec=TH.ls.get('recent',[]).map(TH.appById).filter(Boolean).slice(0,8);res.innerHTML=`<div class="gt" style="color:#fff">さいきん使ったアプリ</div><div style="display:flex;gap:18px;flex-wrap:wrap;padding:6px 4px">${rec.map(a=>`<button class="app" data-open="${a.id}" style="--ic:64px">${TH.iconHTML(a)}<span class="lbl">${esc(a.name)}</span></button>`).join('')||'<span style="color:#fff;opacity:.7">まだありません</span>'}</div>`;wireRes();return}
+  if(!q){const rec=(TH.set.recent?TH.ls.get('recent',[]):[]).map(TH.appById).filter(Boolean).slice(0,8);res.innerHTML=`<div class="gt" style="color:#fff">さいきん使ったアプリ</div><div style="display:flex;gap:18px;flex-wrap:wrap;padding:6px 4px">${rec.map(a=>`<button class="app" data-open="${a.id}" style="--ic:64px">${TH.iconHTML(a)}<span class="lbl">${esc(a.name)}</span></button>`).join('')||'<span style="color:#fff;opacity:.7">まだありません</span>'}</div>`;wireRes();return}
   apps.filter(a=>a.name.toLowerCase().includes(q)).forEach(a=>out.push({g:'アプリ',ic:TH.iconHTML(a,36),t:a.name,s:a.web?host(a.url):'標準アプリ',fn:()=>TH.open(a.id)}));
   try{(await TH.db.all('contacts')).filter(c=>((c.last||'')+(c.first||'')+(c.yomi||'')+(c.phone||[]).join('')).toLowerCase().includes(q)).slice(0,5).forEach(c=>out.push({g:'連絡先',ic:`<span class="ri">${I('contact')}</span>`,t:(c.last||'')+' '+(c.first||''),s:(c.phones&&c.phones[0]&&c.phones[0].v)||'',fn:()=>TH.open('contacts',null,{id:c.id})}))}catch(e){}
   try{(await TH.db.all('reminders')).filter(r=>r.title.toLowerCase().includes(q)).slice(0,5).forEach(r=>out.push({g:'リマインダー',ic:`<span class="ri c">${I('checklist')}</span>`,t:r.title,s:r.due?TH.fmtDate(r.due,{time:true}):'',fn:()=>TH.open('reminders')}))}catch(e){}
@@ -162,11 +169,13 @@ function unlock(){$('#lock').classList.add('gone');updateWidgets()}
 TH.boot=()=>{applySet();normalize();render();wirePages();
   $('#spotq').addEventListener('input',e=>search(e.target.value));$('#spot').addEventListener('click',e=>{if(e.target.id==='spot')closeSpot()});$('#spotx').addEventListener('click',closeSpot);
   $('#editDone').addEventListener('click',()=>setEdit(false));$('#editAdd').addEventListener('click',()=>{setEdit(false);TH.open('store')});$('#searchPill').addEventListener('click',()=>TH.spot());
-  setInterval(()=>{const t=$('#stT');if(t)t.textContent=TH.timeStr();const d=$('#stD');if(d)d.textContent=TH.dateStr();if($('#wgT')){$('#wgT').textContent=TH.timeStr();}if($('#lkT')&&!$('#lock').classList.contains('gone'))$('#lkT').textContent=TH.timeStr().replace(/^午[前後] /,'')},1000);
+  setInterval(()=>{const t=$('#stT');if(t)t.textContent=TH.timeStr();const d=$('#stD');if(d)d.textContent=TH.dateStr();if($('#wgT')){$('#wgT').textContent=TH.timeStr(new Date(),TH.set.sec);}if($('#lkT')&&!$('#lock').classList.contains('gone'))$('#lkT').textContent=TH.timeStr().replace(/^午[前後] /,'')},1000);
   setInterval(updateWidgets,60000);addEventListener('resize',()=>{document.documentElement.style.setProperty('--cols',TH.cols());normalize();render()});
   addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key===' '){e.preventDefault();TH.spot()}if(e.key==='Escape'){if($('#spot').classList.contains('on'))closeSpot();else if(TH.current)TH.goHome()}});
   if(TH.set.lock||TH.set.pin)TH.lock();else $('#lock').classList.add('gone');
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&TH.set.pin)TH.lock();else updateWidgets()});
+  let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();if(TH.set.pin&&TH.set.autolock===0)TH.lock()}else{if(TH.set.pin&&TH.set.autolock>0&&Date.now()-hidAt>=TH.set.autolock*60e3)TH.lock();updateWidgets()}});
+  if(TH.set.startApp&&TH.apps[TH.set.startApp])setTimeout(()=>TH.open(TH.set.startApp),500);
+  let actx=null;document.addEventListener('pointerdown',e=>{if(!TH.set.sound||!e.target.closest('button'))return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=1500;g.gain.setValueAtTime(.06,actx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.04);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.05)}catch(_){}},true);
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   TH.reminderTick&&TH.reminderTick()};
 })();
