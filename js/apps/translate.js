@@ -1,0 +1,41 @@
+/* 翻訳 */
+(function(){
+const {$,$$,esc}=TH;
+const LANGS=[['auto','自動で判定',''],['ja','日本語','ja-JP'],['en','英語','en-US'],['zh-CN','中国語（簡体）','zh-CN'],['zh-TW','中国語（繁体）','zh-TW'],['ko','韓国語','ko-KR'],['fr','フランス語','fr-FR'],['de','ドイツ語','de-DE'],['es','スペイン語','es-ES'],['it','イタリア語','it-IT'],['pt','ポルトガル語','pt-BR'],['ru','ロシア語','ru-RU'],['th','タイ語','th-TH'],['vi','ベトナム語','vi-VN'],['id','インドネシア語','id-ID'],['ar','アラビア語','ar-SA'],['hi','ヒンディー語','hi-IN']];
+const nameOf=c=>(LANGS.find(l=>l[0]===c)||['', c])[1];
+function detect(t){if(/[\u3040-\u30ff]/.test(t))return 'ja';if(/[\uac00-\ud7af]/.test(t))return 'ko';if(/[\u4e00-\u9fff]/.test(t))return 'zh-CN';if(/[\u0e00-\u0e7f]/.test(t))return 'th';if(/[\u0400-\u04ff]/.test(t))return 'ru';if(/[\u0600-\u06ff]/.test(t))return 'ar';return 'en'}
+async function translate(text,from,to){const parts=[];let buf='';for(const s of text.split(/(?<=[。．.!?！？\n])/)){if((buf+s).length>450){parts.push(buf);buf=''}buf+=s}if(buf)parts.push(buf);
+  const out=[];for(const p of parts){if(!p.trim()){out.push(p);continue}const r=await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(p)}&langpair=${from}|${to}`);const j=await r.json();if(j.responseStatus!==200&&!j.responseData)throw new Error(j.responseDetails||'error');out.push(j.responseData.translatedText)}return out.join('')}
+TH.reg('translate',{name:'翻訳',icon:'translate',color:'coral',
+  open(el){let from=TH.ls.get('tr_from','auto'),to=TH.ls.get('tr_to','en'),hist=TH.ls.get('tr_hist',[]),busy=false,rec=null;
+    el.innerHTML=`${TH.head('翻訳',{right:`<button class="btn sm sub" data-fav>${I('star')}お気に入り</button>`})}<div class="body" style="max-width:900px;width:100%;margin:0 auto">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><button class="btn sub" style="flex:1" data-l="from"></button><button class="ib fill" data-sw>${I('swap')}</button><button class="btn sub" style="flex:1" data-l="to"></button></div>
+      <div class="card" style="padding:16px 18px;margin-bottom:12px"><textarea id="tin" class="inp" style="border:0;padding:0;min-height:130px;font-size:22px;background:none" placeholder="翻訳する文章を入れてください"></textarea>
+        <div style="display:flex;align-items:center;gap:8px"><button class="ib" data-mic>${I('mic')}</button><button class="ib" data-sp1>${I('speaker')}</button><button class="ib" data-clr>${I('x')}</button><small id="cc" style="color:var(--tx3);margin-left:auto">0 / 2000</small><button class="btn" data-go>${I('translate')}翻訳</button></div></div>
+      <div class="card" style="padding:16px 18px;background:var(--navy);color:var(--cream);min-height:150px;display:flex;flex-direction:column"><small id="tl" style="opacity:.7;font-weight:700"></small><div id="tout" style="font-size:22px;line-height:1.6;flex:1;white-space:pre-wrap;margin:8px 0;-webkit-user-select:text;user-select:text"></div>
+        <div style="display:flex;gap:8px"><button class="ib" style="color:var(--cream)" data-sp2>${I('speaker')}</button><button class="ib" style="color:var(--cream)" data-cp>${I('copy')}</button><button class="ib" style="color:var(--cream)" data-st>${I('star')}</button><button class="ib" style="color:var(--cream)" data-big>${I('layers')}</button></div></div>
+      <div class="gt" style="display:flex;justify-content:space-between"><span>履歴</span><button style="color:var(--coral);font-weight:700" data-hclr>消す</button></div><div class="group" id="hl"></div>
+      <div style="color:var(--tx3);font-size:12px;text-align:center;margin-top:10px">翻訳は MyMemory を使っています。インターネットが必要です。</div></div>`;
+    const tin=$('#tin',el),tout=$('#tout',el);let last=null;
+    function langs(){$('[data-l="from"]',el).textContent=nameOf(from);$('[data-l="to"]',el).textContent=nameOf(to)}
+    function hl(onlyFav){const L=hist.filter(h=>!onlyFav||h.fav);$('#hl',el).innerHTML=L.slice(0,40).map((h,i)=>`<button class="row" data-h="${hist.indexOf(h)}"><span class="t"><small>${nameOf(h.from)} → ${nameOf(h.to)}</small><b style="font-weight:500">${esc(h.src)}</b><small style="color:var(--tx)">${esc(h.out)}</small></span>${h.fav?`<span style="color:var(--coral)">${I('star')}</span>`:''}</button>`).join('')||'<div class="row"><span class="t"><small>まだありません</small></span></div>';
+      $$('[data-h]',el).forEach(b=>b.addEventListener('click',()=>{const h=hist[+b.dataset.h];from=h.from;to=h.to;tin.value=h.src;tout.textContent=h.out;last=h;langs();cnt();$('#tl',el).textContent=nameOf(h.to)}))}
+    const cnt=()=>{$('#cc',el).textContent=`${tin.value.length} / 2000`};tin.addEventListener('input',cnt);
+    async function pickLang(which,e){const items=LANGS.filter(l=>which==='from'||l[0]!=='auto').map(l=>({t:l[1],ic:(which==='from'?from:to)===l[0]?'check':'globe',v:l[0]}));const v=await TH.menu(e.clientX-120,120,items);if(!v)return;if(which==='from')from=v;else to=v;if(from===to)to=from==='ja'?'en':'ja';TH.ls.set('tr_from',from);TH.ls.set('tr_to',to);langs()}
+    $$('[data-l]',el).forEach(b=>b.addEventListener('click',e=>pickLang(b.dataset.l,e)));
+    $('[data-sw]',el).addEventListener('click',()=>{const f=from==='auto'?detect(tin.value||'あ'):from;from=to;to=f;if(tout.textContent){const t=tin.value;tin.value=tout.textContent;tout.textContent=t}langs();TH.ls.set('tr_from',from);TH.ls.set('tr_to',to);cnt()});
+    async function go(){const t=tin.value.trim().slice(0,2000);if(!t||busy)return;busy=true;const f=from==='auto'?detect(t):from;let tt=to;if(f===tt)tt=f==='ja'?'en':'ja';$('#tl',el).textContent=`${nameOf(f)} → ${nameOf(tt)}`;tout.textContent='翻訳中…';
+      try{const o=await translate(t,f,tt);tout.textContent=o;last={src:t,out:o,from:f,to:tt,t:Date.now(),fav:false};hist=hist.filter(h=>h.src!==t||h.to!==tt);hist.unshift(last);hist=hist.slice(0,100);TH.ls.set('tr_hist',hist);hl()}catch(e){tout.textContent='翻訳できませんでした。インターネットにつながっているか確認してください。'}busy=false}
+    $('[data-go]',el).addEventListener('click',go);tin.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))go()});
+    const speak=(t,lang)=>{if(!t||!window.speechSynthesis)return TH.toast('読み上げに対応していません','info');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const l=LANGS.find(x=>x[0]===lang);u.lang=l&&l[2]||'ja-JP';speechSynthesis.speak(u)};
+    $('[data-sp1]',el).addEventListener('click',()=>speak(tin.value,from==='auto'?detect(tin.value):from));$('[data-sp2]',el).addEventListener('click',()=>speak(tout.textContent,last?last.to:to));
+    $('[data-cp]',el).addEventListener('click',async()=>{if(tout.textContent){await TH.copy(tout.textContent);TH.toast('コピーしました','copy')}});$('[data-clr]',el).addEventListener('click',()=>{tin.value='';tout.textContent='';cnt()});
+    $('[data-st]',el).addEventListener('click',()=>{if(!last)return;last.fav=!last.fav;TH.ls.set('tr_hist',hist);hl();TH.toast(last.fav?'お気に入りにしました':'お気に入りを外しました','star')});
+    $('[data-big]',el).addEventListener('click',()=>{if(!tout.textContent)return;const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99;background:var(--navy);color:var(--cream);display:grid;place-items:center;padding:6vw;text-align:center;font-size:min(9vw,72px);font-weight:700;line-height:1.4';d.textContent=tout.textContent;d.addEventListener('click',()=>d.remove());document.body.appendChild(d)});
+    let favOnly=false;$('[data-fav]',el).addEventListener('click',e=>{favOnly=!favOnly;e.currentTarget.classList.toggle('sub',!favOnly);hl(favOnly)});
+    $('[data-hclr]',el).addEventListener('click',async()=>{if(await TH.confirm('履歴を消しますか？','お気に入りは残ります','消す')){hist=hist.filter(h=>h.fav);TH.ls.set('tr_hist',hist);hl()}});
+    $('[data-mic]',el).addEventListener('click',e=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){TH.toast('このブラウザは音声入力に対応していません。キーボードのマイクを使ってください','info',3200);return}
+      if(rec){rec.stop();return}rec=new SR();const l=LANGS.find(x=>x[0]===(from==='auto'?'ja':from));rec.lang=l&&l[2]||'ja-JP';rec.interimResults=true;const b=e.currentTarget;b.classList.add('fill');
+      rec.onresult=ev=>{tin.value=[...ev.results].map(r=>r[0].transcript).join('');cnt()};rec.onend=()=>{b.classList.remove('fill');rec=null;if(tin.value)go()};rec.onerror=()=>{TH.toast('音声入力が使えませんでした','info')};rec.start()});
+    langs();hl();cnt()}});
+})();
