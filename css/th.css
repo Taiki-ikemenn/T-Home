@@ -9,7 +9,7 @@
 }
 html[data-theme="dark"]{--bg:#141B2D;--card:#1E2740;--line:rgba(247,243,236,.10);--tx:#F7F3EC;--tx2:rgba(247,243,236,.66);--tx3:rgba(247,243,236,.4);--cream2:#232D48;--shadow:0 10px 30px rgba(0,0,0,.35)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--navy);font-family:var(--font);color:var(--tx);-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+html,body{margin:0;height:var(--fh,100%);overflow:hidden;background:var(--navy);font-family:var(--font);color:var(--tx);-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 input,textarea,select,button{font-family:inherit;font-size:inherit;color:inherit}
 input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 button{border:0;background:none;padding:0;cursor:pointer}

@@ -1,7 +1,7 @@
 /* T-Home launcher: home screen, dock, pages, edit, folders, windows, switcher, spotlight, lock */
 (function(){
 const {$,$$,esc}=TH;
-const DEF_SET={theme:'light',wall:'w1',ic:76,cols:6,labels:true,pin:'',lock:false,h24:true,widgets:true,wx:{name:'東京',lat:35.68,lon:139.76},sec:false,acc:'#FF6B57',fz:1,motion:true,contrast:false,bold:false,dock:true,dots:true,spill:true,wblur:0,wdim:0,shape:'r',unit:'c',greet:true,name:'',sound:false,haptic:true,webTab:'new',startApp:'',autolock:0,swipeSpot:true,recent:true,st:{inApp:true,date:true,wx:true,rem:true,net:true,apps:true,bat:true,cloud:true,timer:true},standby:0,focus:false,wake:false,ccSwipe:true,wsize:'auto'};
+const DEF_SET={theme:'light',wall:'w1',ic:76,cols:6,labels:true,pin:'',lock:false,h24:true,widgets:true,wx:{name:'東京',lat:35.68,lon:139.76},sec:false,acc:'#FF6B57',fz:1,motion:true,contrast:false,bold:false,dock:true,dots:true,spill:true,wblur:0,wdim:0,shape:'r',unit:'c',greet:true,name:'',sound:false,haptic:true,webTab:'new',startApp:'',autolock:0,swipeSpot:true,recent:true,st:{inApp:true,time:true,date:true,wx:true,rem:true,net:true,apps:true,bat:true,cloud:true,timer:true},standby:0,focus:false,wake:false,ccSwipe:true,wsize:'auto'};
 TH.set=Object.assign({},DEF_SET,TH.ls.get('settings',{}));TH.set.st=Object.assign({},DEF_SET.st,TH.set.st||{});TH.DEF_SET=DEF_SET;
 TH.saveSet=()=>{TH.ls.set('settings',TH.set);applySet()};
 TH.WALLS={w1:'linear-gradient(160deg,#2E3B5C 0%,#1F2A44 55%,#3B2F4A 100%)',w2:'radial-gradient(circle at 20% 15%,#FF8C7C 0%,transparent 45%),radial-gradient(circle at 85% 80%,#FFB199 0%,transparent 40%),linear-gradient(160deg,#1F2A44,#2E3B5C)',
@@ -199,6 +199,6 @@ TH.boot=()=>{applySet();normalize();render();wirePages();
   let actx=null;document.addEventListener('pointerdown',e=>{if(!TH.set.sound||!e.target.closest('button'))return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=1500;g.gain.setValueAtTime(.06,actx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.04);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.05)}catch(_){}},true);
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
   const fixH=()=>{const sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches;const lg=Math.max(screen.width,screen.height),sm=Math.min(screen.width,screen.height);const land=innerWidth>innerHeight;const fw=land?lg:sm,fh=land?sm:lg;
-    document.documentElement.style.setProperty('--fh',sa&&Math.abs(innerWidth-fw)<4&&innerHeight<fh?fh+'px':'100lvh');if(sa&&innerHeight<fh&&Math.abs(innerWidth-fw)<4){normalize();render()}};fixH();addEventListener('resize',()=>setTimeout(fixH,200));
+    const full=sa&&Math.abs(innerWidth-fw)<4;const H=full?Math.max(fh,innerHeight):innerHeight;const old=document.documentElement.style.getPropertyValue('--fh');document.documentElement.style.setProperty('--fh',H+'px');if(old!==H+'px'){normalize();render()}};fixH();addEventListener('resize',()=>setTimeout(fixH,200));
   TH.reminderTick&&TH.reminderTick();TH.sysInit&&TH.sysInit()};
 })();
