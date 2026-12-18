@@ -17,6 +17,15 @@ let wl=null;
 async function wake(on){try{if(on){if(!('wakeLock' in navigator)){TH.toast('この端末は「画面を消さない」に対応していません','info',3000);S().wake=false;TH.saveSet();return}wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(wl){await wl.release();wl=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S().wake&&!wl)wake(true)});
 /* ---------- status bar ---------- */
+/* battery from iPad Shortcuts (iPad browsers have no Battery API) */
+const FS='https://firestore.googleapis.com/v1/projects/tai-account/databases/(default)/documents/thome_battery/',FKEY='AIzaSyDNKPM8KCe6RGWuaQOUDorBtjCD3IGoe1E';
+let bcode=TH.ls.get('batcode',null);if(!bcode){bcode=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');TH.ls.set('batcode',bcode)}
+TH.batCode=()=>bcode;TH.batURL=mask=>`${FS}${bcode}?key=${FKEY}${mask.map(m=>'&updateMask.fieldPaths='+m).join('')}`;
+TH.batx=TH.ls.get('batx',null);
+(()=>{const q=new URLSearchParams(location.search);if(q.has('bat')){const lv=Math.max(0,Math.min(100,parseInt(q.get('bat'),10)||0));TH.batx={level:lv,charging:q.get('chg')==='1'||q.get('chg')==='true',t:Date.now(),src:'url'};TH.ls.set('batx',TH.batx);history.replaceState(null,'',location.pathname+location.hash)}})();
+TH.batPoll=async()=>{try{const r=await fetch(`${FS}${bcode}?key=${FKEY}`,{cache:'no-store'});if(!r.ok)return r.status===404?'nodata':'err';const j=await r.json();const f=j.fields||{};if(!f.level)return 'nodata';
+  const t=new Date(j.updateTime).getTime();if(!TH.batx||t>=(TH.batx.t||0)||TH.batx.src==='url'&&t>TH.batx.t){TH.batx={level:+(f.level.integerValue||f.level.doubleValue||0),charging:!!(f.charging&&f.charging.booleanValue),t,src:'sc'};TH.ls.set('batx',TH.batx);status()}return 'ok'}catch(e){return 'err'}};
+setInterval(()=>{if(!document.hidden)TH.batPoll()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)TH.batPoll()});setTimeout(()=>TH.batPoll(),1500);
 let bat=null;if(navigator.getBattery)navigator.getBattery().then(b=>{bat=b;['levelchange','chargingchange'].forEach(e=>b.addEventListener(e,status))}).catch(()=>{});
 addEventListener('online',()=>status());addEventListener('offline',()=>status());
 function status(){const L=$('#stL'),R=$('#stR');if(!L)return;const st=S().st,now=new Date();
@@ -30,6 +39,7 @@ function status(){const L=$('#stL'),R=$('#stR');if(!L)return;const st=S().st,now
   if(st.apps){const n=TH.openApps().length;if(n)it.push(`<span class="sti">${I('layers')}${n}</span>`)}
   if(st.cloud&&TH.cloud&&TH.cloud.user)it.push(`<span class="sti">${I('cloud')}</span>`);
   if(st.net)it.push(`<span class="sti">${navigator.onLine?I('globe'):`<span style="opacity:.7">オフライン</span>`}</span>`);
+  if(st.bat&&!bat&&TH.batx&&Date.now()-TH.batx.t<6*3600e3){const b=TH.batx,old=Date.now()-b.t>90*60e3;it.push(`<span class="sti" style="${old?'opacity:.6':''}"><span class="bat"><i style="width:${b.level}%;${b.level<20&&!b.charging?'background:#FF6B57':''}"></i></span>${b.level}%${b.charging?I('bolt'):''}</span>`)}
   if(st.bat&&bat)it.push(`<span class="sti"><span class="bat"><i style="width:${Math.round(bat.level*100)}%;${bat.level<.2&&!bat.charging?'background:#FF6B57':''}"></i></span>${Math.round(bat.level*100)}%${bat.charging?I('bolt'):''}</span>`);
   it.push(`<span class="sti cc">${I('sliders')}</span>`);R.innerHTML=it.join('')}
 TH.status=status;

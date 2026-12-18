@@ -96,8 +96,22 @@ TH.reg('settings',{name:'設定',icon:'gear',color:'navy',
         $('[data-up]',B).addEventListener('click',async()=>{await C.syncNow();TH.toast('アップロードしました','cloud')});$('[data-dn]',B).addEventListener('click',async()=>{await C.pullNow();TH.toast('読み込みました','cloud');draw()});
         $('[data-lo]',B).addEventListener('click',async()=>{if(await TH.confirm('ログアウトしますか？','','ログアウト')){await C.signOut();draw()}});C.onChange=()=>{if(cur==='account')draw()}}
       if(cur==='status'){const st=S.st;B.innerHTML=`<div class="card" style="padding:12px 18px;background:var(--navy);color:#fff;margin-bottom:12px;display:flex;justify-content:space-between;font-weight:700;font-size:14px"><span>${TH.timeStr()}${st.date?'　'+TH.dateStr():''}</span><span>${[st.timer&&'タイマー',st.rem&&'次の予定',st.wx&&'天気',st.apps&&'開いているアプリ',st.cloud&&'連携',st.net&&'通信',st.bat&&'電池'].filter(Boolean).join('・')}</span></div>
-          <div class="group">${[['date','日付'],['timer','タイマーの残り時間'],['rem','次のリマインダー'],['wx','天気と気温'],['apps','開いているアプリの数'],['cloud','アカウント連携'],['net','インターネット接続'],['bat','電池（対応している端末のみ）']].map(([k,n])=>`<button class="row" data-st="${k}"><span class="t"><b>${n}</b></span><span class="tog ${st[k]?'on':''}"></span></button>`).join('')}</div>
-          <div class="gt">ステータスバーの左側をタップすると通知センター、右側をタップするとコントロールセンターがひらきます。</div>`;
+          <div class="group">${[['date','日付'],['timer','タイマーの残り時間'],['rem','次のリマインダー'],['wx','天気と気温'],['apps','開いているアプリの数'],['cloud','アカウント連携'],['net','インターネット接続'],['bat','電池（ショートカットから受け取り）']].map(([k,n])=>`<button class="row" data-st="${k}"><span class="t"><b>${n}</b></span><span class="tog ${st[k]?'on':''}"></span></button>`).join('')}</div>
+          <div class="gt">ステータスバーの左側をタップすると通知センター、右側をタップするとコントロールセンターがひらきます。</div>
+          <div class="gt">iPadの電池を出す（ショートカット）</div><div class="card" style="padding:18px 20px;line-height:1.75">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="ri c">${I('bolt')}</span><div style="flex:1"><b>いま受け取っている電池</b><div style="color:var(--tx2);font-size:14px" id="bnow">${TH.batx?`${TH.batx.level}%${TH.batx.charging?'（充電中）':''}　${TH.fmtDate(TH.batx.t,{time:true})}`:'まだありません'}</div></div><button class="btn sm sub" data-bt>${I('refresh')}受信</button></div>
+            <small style="color:var(--tx2)">iPadのブラウザは電池を読めないので、「ショートカット」アプリから電池の残りを送ってもらいます。下のテキストをコピーして使ってください。</small>
+            <ol style="padding-left:20px;margin:12px 0 0;font-size:14.5px">
+              <li><b>ショートカットを作る</b>：「ショートカット」アプリ → ＋ → 名前を「T-Home電池」にする</li>
+              <li>アクション「<b>バッテリー残量を取得</b>」を追加</li>
+              <li>アクション「<b>テキスト</b>」を追加して、<button class="lnk" data-cp="b1">本文（残量）</button>を貼り付け、<b>LEVEL</b> の部分を消して変数「バッテリー残量」を入れる</li>
+              <li>アクション「<b>URLの内容を取得</b>」を追加。URLに<button class="lnk" data-cp="u1">URL（残量）</button>を貼る。「方法」を <b>PATCH</b>、「ヘッダ」に <b>Content-Type</b> ＝ <b>application/json</b>、「本文を要求」を <b>ファイル</b> にして「テキスト」をえらぶ</li>
+              <li><b>充電のマーク</b>も出したいとき：「オートメーション」→「充電器」→「接続されている」で、「URLの内容を取得」（URLは<button class="lnk" data-cp="u2">URL（充電）</button>、本文は<button class="lnk" data-cp="b2">本文（充電中）</button>）と「ショートカットを実行：T-Home電池」を入れる。「接続されていない」も同じように作って、本文を<button class="lnk" data-cp="b3">本文（充電なし）</button>にする</li>
+              <li><b>自動で送る</b>：「オートメーション」→「バッテリー残量」（例：80%・50%・20%を下回ったとき）や「時刻」で「T-Home電池」を実行。「すぐに実行」をオンにすると確認なしで動きます</li></ol>
+            <small style="color:var(--tx2);display:block;margin-top:10px">あなたのコード：<b class="kbd">${TH.batCode()}</b>　受け取った電池は1分ごとに確認します。古い値（1時間半以上前）はうすく表示され、6時間たつと消えます。Safariで開くときは URL の最後に <b class="kbd">?bat=85&amp;chg=1</b> をつけても送れます。</small></div>`;
+        const CP={u1:TH.batURL(['level']),u2:TH.batURL(['charging']),b1:'{"fields":{"level":{"integerValue":"LEVEL"}}}',b2:'{"fields":{"charging":{"booleanValue":true}}}',b3:'{"fields":{"charging":{"booleanValue":false}}}'};
+        $$('[data-cp]',B).forEach(b=>b.addEventListener('click',async()=>{await TH.copy(CP[b.dataset.cp]);TH.toast(`${b.textContent}をコピーしました`,'copy')}));
+        $('[data-bt]',B).addEventListener('click',async()=>{const r=await TH.batPoll();TH.toast({ok:'受け取りました',nodata:'まだ送られていません',err:'受け取れませんでした（インターネットを確認）'}[r],'bolt');draw()});
         $$('[data-st]',B).forEach(b=>b.addEventListener('click',()=>{st[b.dataset.st]=!st[b.dataset.st];TH.saveSet();TH.status&&TH.status();TH.updateWidgets();draw()}))}
       if(cur==='standby'){B.innerHTML=`<div class="gt">スタンバイ（時計画面）</div><div class="group">${seg('standby',[[0,'オフ'],[1,'1分'],[3,'3分'],[5,'5分'],[10,'10分']],'さわらないと時計画面にする','ホーム画面のときだけ。夜（21時〜6時）は暗い赤色になります')}<button class="row" data-sb><span class="ri c">${I('moon')}</span><span class="t"><b>今すぐスタンバイ</b></span></button></div>
           <div class="gt">画面</div><div class="group">${tog('wake','画面を消さない','T-Homeを開いているあいだ、iPadの画面が自動で消えないようにします')}</div>

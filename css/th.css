@@ -255,3 +255,4 @@ html[data-theme=dark] .panel{background:rgba(30,39,64,.92)}
 .sbi{display:flex;gap:28px;font-size:clamp(16px,2.4vw,24px);font-weight:700;opacity:.85;margin-top:12px;flex-wrap:wrap;justify-content:center}
 .sbi span{display:flex;align-items:center;gap:8px}
 .sbh{position:absolute;bottom:calc(var(--sab) + 20px);opacity:.4;font-size:14px}
+.lnk{color:var(--coral);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:0 2px}
