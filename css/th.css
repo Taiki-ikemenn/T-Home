@@ -17,8 +17,8 @@ svg.i{width:1.25em;height:1.25em;flex:none;stroke:currentColor;fill:none;stroke-
 .hidden{display:none!important}
 
 /* ---------- wallpaper & home ---------- */
-#wall{position:fixed;inset:0;background-size:cover;background-position:center;transition:filter .4s}
-#home{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:calc(var(--sat) + 8px)}
+#wall{position:fixed;top:0;left:0;right:0;height:var(--fh,100lvh);background-size:cover;background-position:center;transition:filter .4s}
+#home{position:fixed;top:0;left:0;right:0;height:var(--fh,100lvh);display:flex;flex-direction:column;padding-top:calc(var(--sat) + 8px)}
 .status{height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;color:#fff;font-weight:700;font-size:15px;text-shadow:0 1px 6px rgba(0,0,0,.25)}
 .status .r{display:flex;gap:10px;align-items:center;opacity:.95}
 .pages{flex:1;position:relative;overflow:hidden;touch-action:pan-y}
@@ -66,7 +66,7 @@ html[data-theme="dark"] .wg .sub{color:rgba(247,243,236,.7)}
 .wg li::before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid var(--coral);flex:none}
 
 /* ---------- app window ---------- */
-#apps{position:fixed;inset:0;pointer-events:none;z-index:30}
+#apps{position:fixed;top:0;left:0;right:0;height:var(--fh,100lvh);pointer-events:none;z-index:30}
 .win{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;pointer-events:auto;transform-origin:50% 100%;transition:transform .38s cubic-bezier(.2,.85,.25,1),opacity .3s,border-radius .3s;padding-top:var(--sat);overflow:hidden}
 .win.opening{transform:scale(.3);opacity:0;border-radius:40px}
 .win.closing{transform:scale(.25) translateY(40%);opacity:0;border-radius:50px}
@@ -263,3 +263,8 @@ html[data-theme=dark] .panel{background:rgba(30,39,64,.92)}
 .page.cw .wg .sub br{display:none}.page.cw .wg .sub b{margin-left:8px}
 .page.cw .wg ul{margin-top:6px;gap:4px;font-size:13px}
 .page.cw .wg li:nth-child(n+4){display:none}
+
+/* readable status bar on bright wallpapers + under the iPad status bar */
+#home::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--sat) + 70px);background:linear-gradient(rgba(12,16,30,.55),rgba(12,16,30,.25) 60%,transparent);pointer-events:none}
+.status{position:relative;z-index:1;text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 12px rgba(0,0,0,.35)}
+.status .stl span,.str{opacity:1}
