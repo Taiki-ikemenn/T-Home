@@ -1,7 +1,7 @@
 /* T-Home launcher: home screen, dock, pages, edit, folders, windows, switcher, spotlight, lock */
 (function(){
 const {$,$$,esc}=TH;
-const DEF_SET={theme:'light',wall:'w1',ic:76,cols:6,labels:true,pin:'',lock:false,h24:true,widgets:true,wx:{name:'東京',lat:35.68,lon:139.76},sec:false,acc:'#FF6B57',fz:1,motion:true,contrast:false,bold:false,dock:true,dots:true,spill:true,wblur:0,wdim:0,shape:'r',unit:'c',greet:true,name:'',sound:false,haptic:true,webTab:'new',startApp:'',autolock:0,swipeSpot:true,recent:true,st:{date:true,wx:true,rem:true,net:true,apps:true,bat:true,cloud:true,timer:true},standby:0,focus:false,wake:false,ccSwipe:true};
+const DEF_SET={theme:'light',wall:'w1',ic:76,cols:6,labels:true,pin:'',lock:false,h24:true,widgets:true,wx:{name:'東京',lat:35.68,lon:139.76},sec:false,acc:'#FF6B57',fz:1,motion:true,contrast:false,bold:false,dock:true,dots:true,spill:true,wblur:0,wdim:0,shape:'r',unit:'c',greet:true,name:'',sound:false,haptic:true,webTab:'new',startApp:'',autolock:0,swipeSpot:true,recent:true,st:{date:true,wx:true,rem:true,net:true,apps:true,bat:true,cloud:true,timer:true},standby:0,focus:false,wake:false,ccSwipe:true,wsize:'auto'};
 TH.set=Object.assign({},DEF_SET,TH.ls.get('settings',{}));TH.set.st=Object.assign({},DEF_SET.st,TH.set.st||{});TH.DEF_SET=DEF_SET;
 TH.saveSet=()=>{TH.ls.set('settings',TH.set);applySet()};
 TH.WALLS={w1:'linear-gradient(160deg,#2E3B5C 0%,#1F2A44 55%,#3B2F4A 100%)',w2:'radial-gradient(circle at 20% 15%,#FF8C7C 0%,transparent 45%),radial-gradient(circle at 85% 80%,#FFB199 0%,transparent 40%),linear-gradient(160deg,#1F2A44,#2E3B5C)',
@@ -36,7 +36,9 @@ function normalize(){const all=new Set([...L.pages.flat(),...L.dock,...Object.va
   Object.keys(L.folders).forEach(k=>{if(!L.folders[k].apps.length){delete L.folders[k];L.pages=L.pages.map(p=>p.filter(x=>x!==k));L.dock=L.dock.filter(x=>x!==k)}});
   L.pages=L.pages.filter((p,i)=>p.length||i===0);if(!L.pages.length)L.pages=[[]];saveLayout()}
 TH.cols=()=>Math.min(TH.set.cols,Math.max(4,Math.floor((innerWidth-40)/(TH.set.ic+22))));
-function cap(i){const pg=$('#pages');const small=innerWidth<=600;const gap=small?14:18,pad=small?26:36;const H=(pg&&pg.clientHeight)||innerHeight-300;const rows=Math.max(1,Math.floor((H-pad+gap)/(TH.set.ic+42+gap)));let c=rows*TH.cols();if(i===0&&TH.set.widgets)c-=Math.min(c,12);return Math.max(i===0&&TH.set.widgets?0:1,c)}
+function fitRows(){const pg=$('#pages');const small=innerWidth<=600;const gap=small?14:18,pad=small?26:36;const H=(pg&&pg.clientHeight)||innerHeight-300;return Math.max(1,Math.floor((H-pad+gap)/(TH.set.ic+42+gap)))}
+TH.wCompact=()=>{const w=TH.set.wsize||'auto';return w==='auto'?fitRows()<5:w==='s'};
+function cap(i){const rows=fitRows();let c=rows*TH.cols();if(i===0&&TH.set.widgets)c-=Math.min(c,TH.wCompact()?6:12);return Math.max(i===0&&TH.set.widgets?0:1,c)}
 /* visual pages: saved pages are split to fit the real screen height, so nothing gets cut off */
 let VP=[];function visual(){VP=[];L.pages.forEach((p,i)=>{const rest=p.slice();let guard=0;do{const c=cap(VP.length);VP.push({src:i,ids:rest.splice(0,Math.max(c,VP.length?1:0))});guard++}while(rest.length&&guard<50)})}
 function addToPages(id){for(let i=0;i<L.pages.length;i++){if(L.pages[i].length<cap(i)){L.pages[i].push(id);return}}L.pages.push([id])}
@@ -60,7 +62,7 @@ function widgets(){if(!TH.set.widgets)return '';return `<button class="wg" data-
   <button class="wg" data-w="weather"><span class="h">${I('sun')}<span id="wgWn">天気</span></span><span class="big" id="wgWt">--°</span><span class="sub" id="wgWs">読み込み中…</span></button>
   <button class="wg" data-w="reminders"><span class="h">${I('checklist')}今日のリマインダー</span><ul id="wgR"><li>読み込み中…</li></ul></button>`}
 function render(){const H=$('#home');H.classList.toggle('editing',editing);visual();
-  $('#strip').innerHTML=VP.map((v,i)=>`<div class="page" data-p="${i}">${i===0?widgets():''}${v.ids.map(appTile).join('')}</div>`).join('');
+  $('#strip').innerHTML=VP.map((v,i)=>`<div class="page ${i===0&&TH.wCompact()?'cw':''}" data-p="${i}">${i===0?widgets():''}${v.ids.map(appTile).join('')}</div>`).join('');
   $('#dock').innerHTML=L.dock.map(appTile).join('');
   page=Math.min(page,VP.length-1);dotsR();$('#strip').style.transform=`translateX(${-page*100}%)`;
   $('#editbar').classList.toggle('hidden',!editing);

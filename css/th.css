@@ -256,3 +256,10 @@ html[data-theme=dark] .panel{background:rgba(30,39,64,.92)}
 .sbi span{display:flex;align-items:center;gap:8px}
 .sbh{position:absolute;bottom:calc(var(--sab) + 20px);opacity:.4;font-size:14px}
 .lnk{color:var(--coral);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:0 2px}
+/* compact widgets: 1 row tall so 2 rows of apps fit on page 1 */
+.page.cw .wg{grid-row:span 1;padding:12px 16px;border-radius:20px}
+.page.cw .wg .big{font-size:clamp(30px,3.6vw,42px);margin-top:4px}
+.page.cw .wg .sub{margin-top:4px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.page.cw .wg .sub br{display:none}.page.cw .wg .sub b{margin-left:8px}
+.page.cw .wg ul{margin-top:6px;gap:4px;font-size:13px}
+.page.cw .wg li:nth-child(n+4){display:none}
