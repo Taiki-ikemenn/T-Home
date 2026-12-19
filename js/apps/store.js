@@ -41,13 +41,14 @@ TH.CATALOG=CATALOG;
 /* まとめて入れる：1行1アプリ「URLスキーム=ユニバーサルリンク（ロゴ）」 */
 function parseLine(line){let t=line.trim().replace(/（/g,'(').replace(/）/g,')');if(!t||t.startsWith('#'))return null;let logo='';
   const lm=t.match(/\(([^()]*)\)\s*$/);if(lm){logo=lm[1].trim();t=t.slice(0,lm.index).trim()}
+  let nm='';const nmm=t.match(/^([^=:/]+?)\s*=\s*(.+)$/);if(nmm&&!/^[a-z][a-z0-9+.-]*$/i.test(nmm[1].trim())||nmm&&/[^\x00-\x7f\s]/.test(nmm[1])){nm=nmm[1].trim();t=nmm[2].trim()}else if(nmm&&/^[A-Za-z0-9 ]+$/.test(nmm[1])&&/^[a-z][a-z0-9+.-]*:/i.test(nmm[2])){nm=nmm[1].trim();t=nmm[2].trim()}
   let scheme='',url=t;const m=t.match(/^([a-z][a-z0-9+.-]*:(?:\/\/)?[^=\s]*)\s*=\s*(.+)$/i);if(m&&!/^https?:/i.test(m[1])){scheme=m[1];url=m[2].trim()}else if(/^[a-z][a-z0-9+.-]*:\/\/[^=]*$/i.test(t)&&!/^https?:/i.test(t)){scheme=t;url=''}
   if(url&&!/^https?:\/\//i.test(url))url='https://'+url;let host='';try{host=new URL(url).hostname.replace(/^www\./,'')}catch(e){}
   if(!url&&!scheme)return {err:'読めません',line};const hit=CATALOG.find(c=>{try{return host&&new URL(c.url).hostname.replace(/^www\./,'')===host}catch(e){return false}})||(scheme&&CATALOG.find(c=>c.scheme===scheme));
-  if(url&&!/\./.test(host))return {err:'読めません',line};let name=hit?hit.name:host?host.split('.')[0]:scheme.replace(/:.*$/,'');name=name.charAt(0).toUpperCase()+name.slice(1);
+  if(url&&!/\./.test(host))return {err:'読めません',line};let name=nm?nm:hit?hit.name:host?host.split('.')[0]:scheme.replace(/:.*$/,'');if(!nm)name=name.charAt(0).toUpperCase()+name.slice(1);
   if(logo&&!/^(https?:|data:)/i.test(logo))logo='https://'+logo;return {name,url:url||(hit&&hit.url)||'',scheme:scheme||(hit&&hit.scheme)||'',icon:logo||null,hit,line}}
-function bulkAdd(){const sh=TH.sheet('まとめて入れる',`<div style="color:var(--tx2);line-height:1.7;margin-bottom:10px">1行に1アプリずつ、<b style="color:var(--tx)">URLスキーム=ユニバーサルリンク（ロゴ）</b> の形で入れてください。ロゴ（画像のURL）とURLスキームは、なくてもOKです。</div>
-  <div class="card kbd" style="padding:12px 14px;font-size:13px;line-height:1.8;margin-bottom:12px;color:var(--tx2)">youtube://=https://www.youtube.com/<br>line://=https://line.me/（https://example.com/line.png）<br>https://www.nhk.or.jp/</div>
+function bulkAdd(){const sh=TH.sheet('まとめて入れる',`<div style="color:var(--tx2);line-height:1.7;margin-bottom:10px">1行に1アプリずつ、<b style="color:var(--tx)">アプリ名=URLスキーム=ユニバーサルリンク（ロゴ画像のリンク）</b> の形で入れてください。アプリ名・URLスキーム・ロゴは、なくてもOKです。</div>
+  <div class="card kbd" style="padding:12px 14px;font-size:13px;line-height:1.8;margin-bottom:12px;color:var(--tx2)">YouTube=youtube://=https://www.youtube.com/<br>LINE=line://=https://line.me/（https://example.com/line.png）<br>NHK=https://www.nhk.or.jp/</div>
   <textarea class="inp kbd" id="bk" style="min-height:200px;font-size:14px;line-height:1.7" placeholder="1行に1アプリ" autocapitalize="off" spellcheck="false"></textarea>
   <div id="bp" style="margin:12px 0"></div><div style="display:flex;gap:10px"><button class="btn sub" style="flex:1" data-pv>${I('eye')}確認</button><button class="btn" style="flex:1" data-go>${I('plus')}まとめて入れる</button></div>`,{tall:true});
   const B=sh.body;const list=()=>$('#bk',B).value.split(/\n/).map(parseLine).filter(Boolean);
