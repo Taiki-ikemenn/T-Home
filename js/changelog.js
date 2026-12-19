@@ -2,6 +2,7 @@
 (function(){
 const {$,$$,esc}=TH;
 TH.CHANGELOG=[
+ {v:'1.7.0',d:'2026-12-19',t:'通知がふえました',items:['雨のお知らせ・電池が少ない・誕生日（当日と前日）・カウントダウンの前日と当日','使いすぎ（スクリーンタイムの目安）・毎日決まった時間のお知らせ','アップデート・アカウント連携の変更・ストレージが少ない','設定 →「通知」で1つずつオンオフできます']},
  {v:'1.6.3',d:'2026-12-19',t:'長押しの修正',items:['アイコンを長押ししたときにiPadの写真メニュー（共有・写真に保存など）が出ないように']},
  {v:'1.6.2',d:'2026-12-19',t:'まとめて入れるの書き方',items:['「アプリ名=URLスキーム=ユニバーサルリンク（ロゴ画像のリンク）」の形で書けるように']},
  {v:'1.6.1',d:'2026-12-19',t:'コントロールセンターにスタンバイ',items:['コントロールセンターの「集中モード」を「スタンバイ」ボタンに入れ替え（集中モードは設定 →「通知」から）']},
@@ -30,7 +31,7 @@ TH.whatsNew=()=>{const last=TH.ls.get('lastver',null)||(localStorage.getItem('th
 /* update check */
 let checking=false;
 TH.checkUpdate=async(manual)=>{if(checking)return;checking=true;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
-    if(j.ver&&j.ver!==TH.ver){TH.newVer=j.ver;if(await TH.confirm(`新しいバージョン ${esc(j.ver)} があります`,`いまは ${esc(TH.ver)} です。読み込みなおすと新しくなります。`,'アップデート'))TH.applyUpdate()}
+    if(j.ver&&j.ver!==TH.ver){TH.newVer=j.ver;if(TH.ntOn&&TH.ntOn('upd')){const f=TH.ls.get('nflags',{});if(f.p_upd!==j.ver){f.p_upd=j.ver;TH.ls.set('nflags',f);TH.notify('アップデートがあります',`T-Home ${j.ver} が使えます`,'refresh')}}if(await TH.confirm(`新しいバージョン ${esc(j.ver)} があります`,`いまは ${esc(TH.ver)} です。読み込みなおすと新しくなります。`,'アップデート'))TH.applyUpdate()}
     else if(manual)TH.toast(`最新です（${TH.ver}）`,'check')}catch(e){if(manual)TH.toast('確認できませんでした（インターネットを確認）','info')}checking=false};
 TH.applyUpdate=async()=>{TH.toast('アップデートしています…','refresh',4000);try{const rg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(rg){await rg.update().catch(()=>{});rg.waiting&&rg.waiting.postMessage('skip')}const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}setTimeout(()=>location.reload(),600)};
 let lastChk=0;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastChk>20*60e3){lastChk=Date.now();TH.checkUpdate(false)}});

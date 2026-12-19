@@ -95,9 +95,27 @@ function flush(){const u=TH.ls.get('usage',{});const k=dkey();u[k]=u[k]||{};cons
   const keys=Object.keys(u).sort((a,b)=>new Date(b)-new Date(a));keys.slice(14).forEach(x=>delete u[x]);TH.ls.set('usage',u)}
 addEventListener('th:app',e=>{flush();curApp=e.detail;const h=document.documentElement;h.classList.toggle('inapp',!!e.detail);h.classList.toggle('stlight',['weather','camera'].includes(e.detail));status()});document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else since=Date.now()});
 TH.usage=()=>{flush();return TH.ls.get('usage',{})};TH.dkey=dkey;
+/* ---------- いろいろな通知 ---------- */
+const NT=()=>Object.assign({rain:true,bat:true,bday:true,cd:true,st:true,daily:true,upd:true,cloud:true,storage:true},S().nt||{});
+const today=()=>dkey();const once=(k,fn)=>{const f=TH.ls.get('nflags',{});if(f[k]===today())return;f[k]=today();for(const x in f)if(f[x]!==today()&&!x.startsWith('p_'))delete f[x];TH.ls.set('nflags',f);fn()};
+TH.ntOn=k=>NT()[k]!==false;
+let ntBusy=false;async function ntCheck(){if(ntBusy)return;ntBusy=true;try{const n=NT(),now=new Date(),h=now.getHours(),hm=TH.pad(h)+':'+TH.pad(now.getMinutes());
+  if(n.rain&&h>=6&&h<12&&TH.wxNow&&TH.wxNow.rain>=50)once('rain',()=>TH.notify('雨のお知らせ',`今日の降水確率は${TH.wxNow.rain}%。傘を持っていこう`,'rain','weather'));
+  if(n.bat&&TH.batx&&Date.now()-TH.batx.t<3*3600e3){const f=TH.ls.get('nflags',{});if(TH.batx.level<=20&&!TH.batx.charging){if(f.p_bat!==TH.batx.t&&!f.p_batlow){f.p_bat=TH.batx.t;f.p_batlow=1;TH.ls.set('nflags',f);TH.notify('電池が少なくなっています',`のこり${TH.batx.level}%です。充電しよう`,'bolt')}}else if(f.p_batlow){delete f.p_batlow;TH.ls.set('nflags',f)}}
+  if(n.bday){const md=`-${TH.pad(now.getMonth()+1)}-${TH.pad(now.getDate())}`;const tm=new Date(now);tm.setDate(tm.getDate()+1);const md2=`-${TH.pad(tm.getMonth()+1)}-${TH.pad(tm.getDate())}`;
+    const cs=(await TH.db.all('contacts')).filter(c=>c.bday);const nm=c=>((c.last||'')+' '+(c.first||'')).trim();
+    cs.filter(c=>c.bday.endsWith(md)).forEach(c=>once('bd_'+c.id,()=>TH.notify('今日は誕生日',`${nm(c)}さんの誕生日です`,'star','contacts')));
+    cs.filter(c=>c.bday.endsWith(md2)).forEach(c=>once('bd2_'+c.id,()=>TH.notify('明日は誕生日',`${nm(c)}さんの誕生日は明日です`,'star','contacts')))}
+  if(n.cd&&TH.wlist){TH.wlist().filter(w=>w.type==='countdown'&&w.cfg&&w.cfg.date).forEach(w=>{const d=new Date(w.cfg.date+'T00:00:00'),t=new Date();t.setHours(0,0,0,0);const k=Math.round((d-t)/864e5);const nm=w.cfg.title||'カウントダウン';
+    if(k===1)once('cd1_'+w.id,()=>TH.notify(`明日は${nm}`,'カウントダウンの日の前日です','flag'));if(k===0)once('cd0_'+w.id,()=>TH.notify(`今日は${nm}！`,'カウントダウンの日になりました','flag'))})}
+  if(n.st){const lim=(S().ntLimit||120)*60e3;const u=(TH.usage()[today()]||{});const tot=Object.values(u).reduce((a,b)=>a+b,0);if(tot>=lim)once('st',()=>TH.notify('使いすぎに注意',`今日は${Math.round(tot/6e4)}分使っています（目安 ${S().ntLimit||120}分）`,'eye'))}
+  if(n.daily)(S().nDaily||[]).forEach((d,i)=>{if(d.time===hm)once('dl_'+i+'_'+d.time,()=>TH.notify(d.text||'お知らせ',d.time,'bell'))});
+  if(n.storage&&navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();if(e.quota&&(e.quota-e.usage<200*1024*1024||e.usage/e.quota>.9))once('stg',()=>TH.notify('ストレージが少なくなっています',`のこり ${TH.fmtSize(e.quota-e.usage)}`,'layers','settings'))}
+}catch(e){}ntBusy=false}
+TH.ntCheck=ntCheck;
 /* ---------- status bar gestures & init ---------- */
 TH.sysInit=()=>{const st=$('.status');if(st){st.innerHTML=`<button class="stl" id="stL"></button><button class="str" id="stR"></button>`;
     let sx=null,sy=null;st.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});st.addEventListener('pointerup',e=>{if(sx==null)return;const dy=e.clientY-sy;const left=sx<innerWidth/2;sx=null;if(dy>-10){left?TH.nc():TH.cc()}})}
-  status();setInterval(()=>{timerTick();status();standbyTick()},1000);setInterval(flush,30000);if(S().wake)wake(true);
+  status();let nc=0;setInterval(()=>{timerTick();status();standbyTick();if(++nc%30===0)ntCheck()},1000);setTimeout(ntCheck,5000);setInterval(flush,30000);if(S().wake)wake(true);
   addEventListener('keydown',e=>{if(!(e.metaKey||e.ctrlKey))return;const k=e.key.toLowerCase();if(k==='h'){e.preventDefault();TH.goHome()}if(k==='l'&&e.shiftKey){e.preventDefault();TH.lock()}if(k==='k'){e.preventDefault();TH.switcher()}if(k===','){e.preventDefault();TH.open('settings')}})};
 })();

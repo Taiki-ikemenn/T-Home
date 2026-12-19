@@ -53,7 +53,7 @@ async function applyStore(s, d) { if (!d || !d.items || !sync().data) return; ap
     TH.updateWidgets && TH.updateWidgets(); } finally { applying = false; } }
 
 function listen() { unsubs.forEach(u => u()); unsubs = [];
-  unsubs.push(onSnapshot(doc(db, base()), sn => { const d = sn.data(); if (!d || d.by === dev.id) return; applyMain(d); TH.toast('ほかのデバイスの変更を反映しました', 'cloud', 1600); }));
+  unsubs.push(onSnapshot(doc(db, base()), sn => { const d = sn.data(); if (!d || d.by === dev.id) return; applyMain(d); (TH.ntOn && TH.ntOn('cloud') && Date.now() - (window._cn || 0) > 600000 ? (window._cn = Date.now(), TH.notify('アカウント連携', 'ほかのデバイスの変更を反映しました', 'cloud')) : TH.toast('ほかのデバイスの変更を反映しました', 'cloud', 1600)); }));
   STORES.forEach(s => unsubs.push(onSnapshot(doc(db, base(), 'stores', s), sn => { const d = sn.data(); if (!d || d.by === dev.id) return; applyStore(s, d); }))); }
 
 async function beat() { if (!user) return; try { await setDoc(doc(db, base(), 'devices', dev.id), { name: dev.name, kind: kind(), ua: navigator.userAgent.slice(0, 160), last: Date.now(), ver: TH.ver, standalone: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches) }, { merge: true }); } catch (e) {} }
