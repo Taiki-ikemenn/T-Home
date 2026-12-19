@@ -1,7 +1,7 @@
 /* T-Home cloud: たいアカウント (Firebase tai-account) で、デバイス間のデータ共有 */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, getDocs, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyDNKPM8KCe6RGWuaQOUDorBtjCD3IGoe1E",
@@ -70,6 +70,17 @@ async function linkFlow() { /* first link on this device: choose which data wins
   else { await pushAll(); TH.toast('アカウントにデータを保存しました', 'cloud'); }
   TH.ls.set('cloudlinked', user.uid); }
 
+/* LINE（nicehome+ リンク＝Androidタブレットの中継）を受け取って通知 */
+let lineUnsub = null; TH.lineState = 'off';
+async function lineListen() { if (lineUnsub) { lineUnsub(); lineUnsub = null; } if (!user) return;
+  try { const q = await getDocs(query(collection(db, 'lineRelay'), where('owner', '==', user.uid)));
+    if (q.empty) { TH.lineState = 'nocode'; return; } const codes = q.docs.map(d => d.id); TH.lineState = 'on'; TH.lineCode = codes[0];
+    const subs = codes.map(code => onSnapshot(query(collection(db, 'lineRelay', code, 'msgs'), orderBy('at', 'desc'), limit(15)), sn => {
+      const last = TH.ls.get('line_last', 0); let mx = last; const tms = x => x && x.toMillis ? x.toMillis() : +x || 0;
+      sn.docs.map(d => d.data()).sort((a, b) => tms(a.at) - tms(b.at)).forEach(m => { const t = tms(m.at); if (t <= last) return; if (t > mx) mx = t;
+        if (last && (!TH.ntOn || TH.ntOn('line'))) TH.notify(m.chat || 'LINE', `${m.sender && m.sender !== m.chat ? m.sender + '：' : ''}${m.text || ''}`, 'msg', null, 'line://'); });
+      if (mx > last) TH.ls.set('line_last', mx); }, () => { TH.lineState = 'err'; }));
+    lineUnsub = () => subs.forEach(u => u()); } catch (e) { TH.lineState = 'err'; } }
 TH.cloud = {
   get user() { return user; }, get device() { return dev; }, get state() { return iconState; },
   async signIn(email, pass) { await signInWithEmailAndPassword(auth, email.trim(), pass); },
@@ -85,7 +96,7 @@ TH.cloud = {
 };
 setPersistence(auth, browserLocalPersistence).catch(() => {});
 onAuthStateChanged(auth, async u => { const was = user; user = u || null;
-  if (user) { if (TH.ls.get('cloudlinked', null) !== user.uid) await linkFlow(); listen(); beat(); }
+  if (user) { if (TH.ls.get('cloudlinked', null) !== user.uid) await linkFlow(); listen(); beat(); lineListen(); }
   else { unsubs.forEach(x => x()); unsubs = []; }
   TH.status && TH.status(); TH.cloud.onChange && TH.cloud.onChange(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(); else if (dirty.size) push(); });

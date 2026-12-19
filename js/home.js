@@ -19,7 +19,7 @@ function applySet(){const s=TH.set,h=document.documentElement;const ac=s.acc||'#
 TH.applySet=applySet;
 /* ---------- installed web apps & layout ---------- */
 TH.webapps=TH.ls.get('webapps',[]);TH.saveWeb=()=>TH.ls.set('webapps',TH.webapps);
-const BUILTIN_ORDER=['store','photos','camera','contacts','reminders','files','passwords','translate','voice','maps','weather','help','settings'];
+const BUILTIN_ORDER=['store','photos','camera','contacts','reminders','files','passwords','translate','voice','maps','weather','help','settings','remote'];
 let L=TH.ls.get('layout',null);
 function defaultLayout(){return {pages:[['camera','contacts','files','passwords','translate','voice','maps','weather','help']],dock:['store','photos','reminders','settings'],folders:{}}}
 if(!L)L=defaultLayout();

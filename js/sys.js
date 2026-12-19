@@ -4,7 +4,7 @@ const {$,$$,esc}=TH;
 const S=()=>TH.set;
 /* ---------- notifications ---------- */
 TH.notifs=TH.ls.get('notifs',[]);
-TH.notify=(title,body,ic='bell',app=null)=>{TH.notifs.unshift({id:TH.uid(),title,body,ic,app,t:Date.now(),read:false});TH.notifs=TH.notifs.slice(0,60);TH.ls.set('notifs',TH.notifs);
+TH.notify=(title,body,ic='bell',app=null,url=null)=>{TH.notifs.unshift({id:TH.uid(),title,body,ic,app,url,t:Date.now(),read:false});TH.notifs=TH.notifs.slice(0,60);TH.ls.set('notifs',TH.notifs);
   if(!S().focus)TH.toast(`${esc(title)}${body?'：'+esc(body):''}`,ic,3600);status()};
 /* ---------- quick timer ---------- */
 let timer=TH.ls.get('qtimer',null);
@@ -79,9 +79,9 @@ TH.nc=()=>{TH.notifs.forEach(n=>n.read=true);TH.ls.set('notifs',TH.notifs);statu
     ${TH.nextRem?`<div class="ncc" data-app="reminders"><span class="ri c">${I('checklist')}</span><div><small>次のリマインダー</small><b>${esc(TH.nextRem.title)}</b><small>${TH.timeStr(new Date(TH.nextRem.due))}</small></div></div>`:''}
     ${TH.wxNow?`<div class="ncc" data-app="weather"><span class="ri">${I(TH.wxCodes(TH.wxNow.c)[1])}</span><div><small>${esc(TH.wxNow.n)}の天気</small><b>${TH.wxNow.t}°　${TH.wxCodes(TH.wxNow.c)[0]}</b><small>最高${TH.wxNow.hi}° 最低${TH.wxNow.lo}°</small></div></div>`:''}
     <div class="ncbar"><b>通知</b>${TH.notifs.length?`<button data-clr>すべて消す</button>`:''}</div>
-    ${TH.notifs.map(n=>`<div class="ncc" data-id="${n.id}" ${n.app?`data-app="${n.app}"`:''}><span class="ri c">${I(n.ic)}</span><div style="flex:1;min-width:0"><small>${TH.fmtDate(n.t,{time:true})}</small><b>${esc(n.title)}</b>${n.body?`<small>${esc(n.body)}</small>`:''}</div><button class="ib" data-del="${n.id}">${I('x')}</button></div>`).join('')||`<div class="ncempty">${I('bell')}通知はありません</div>`}`);
+    ${TH.notifs.map(n=>`<div class="ncc" data-id="${n.id}" ${n.app?`data-app="${n.app}"`:''} ${n.url?`data-url="${esc(n.url)}"`:''}><span class="ri c">${I(n.ic)}</span><div style="flex:1;min-width:0"><small>${TH.fmtDate(n.t,{time:true})}</small><b>${esc(n.title)}</b>${n.body?`<small>${esc(n.body)}</small>`:''}</div><button class="ib" data-del="${n.id}">${I('x')}</button></div>`).join('')||`<div class="ncempty">${I('bell')}通知はありません</div>`}`);
   p.addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){TH.notifs=TH.notifs.filter(n=>n.id!==d.dataset.del);TH.ls.set('notifs',TH.notifs);d.closest('.ncc').remove();return}
-    if(e.target.closest('[data-clr]')){TH.notifs=[];TH.ls.set('notifs',[]);TH.nc();return}const c=e.target.closest('[data-app]');if(c){closePanels();TH.open(c.dataset.app)}})};
+    if(e.target.closest('[data-clr]')){TH.notifs=[];TH.ls.set('notifs',[]);TH.nc();return}const u=e.target.closest('[data-url]');if(u){closePanels();location.href=u.dataset.url;return}const c=e.target.closest('[data-app]');if(c){closePanels();TH.open(c.dataset.app)}})};
 /* ---------- standby (big clock after idle) ---------- */
 let idle=Date.now();['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{idle=Date.now();const sb=$('#standby');if(sb){sb.classList.remove('on');setTimeout(()=>sb.remove(),400)}},true));
 let forceSb=false;function standbyTick(){const m=S().standby;if(!forceSb&&(!m||Date.now()-idle<m*60e3))return;if(TH.current||$('#standby')||!$('#lock').classList.contains('gone')||$('.panel'))return;forceSb=false;
