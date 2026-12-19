@@ -54,7 +54,7 @@ TH.isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 TH.fullscreen=async()=>{const d=document,el=d.documentElement;try{if(TH.isFull()){await (d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f)throw 0;await f.call(el)}}catch(_){TH.toast('このiPadでは全画面にできませんでした（iPadのステータスバーはiPadOSの仕様で消せないことがあります）','info',3600)}};
 TH.cc=()=>{const s=S();const tile=(k,ic,lab,on,sub='')=>`<button class="cct ${on?'on':''}" data-k="${k}"><span class="cci">${I(ic)}</span><b>${lab}</b>${sub?`<small>${sub}</small>`:''}</button>`;
   const p=panel('right',`<div class="ccg">
-    ${tile('dark','moon','ダーク',document.documentElement.dataset.theme==='dark')}${tile('focus','bell','集中モード',s.focus,s.focus?'通知をかくす':'')}${tile('wake','sun','画面を消さない',s.wake)}${tile('full','grid','全画面',TH.isFull(),'上のバーを消す')}
+    ${tile('dark','moon','ダーク',document.documentElement.dataset.theme==='dark')}${tile('sb','moon','スタンバイ',false,'時計画面')}${tile('wake','sun','画面を消さない',s.wake)}${tile('full','grid','全画面',TH.isFull(),'上のバーを消す')}
     ${tile('lock','lock','ロック',false)}${tile('lib','apps','アプリ一覧',false)}${tile('sw','layers','アプリ切替',false,TH.openApps().length+'こ')}${tile('reload','refresh','再読み込み',false)}</div>
     <div class="ccb"><div class="cch">${I('timer')}タイマー${timer?`<span id="cctr" style="margin-left:auto;color:var(--coral)"></span><button class="btn sm sub" data-k="tstop">止める</button>`:''}</div><div class="ccrow">${[1,3,5,10,15,30].map(m=>`<button class="btn sm sub" data-t="${m*60}">${m}分</button>`).join('')}<button class="btn sm sub" data-t="custom">${I('edit')}</button></div></div>
     <div class="ccb"><div class="cch">${I('brush')}アクセントカラー</div><div class="ccrow">${['#FF6B57','#F28C28','#D9A21B','#2F9E7A','#18A3A0','#2BA8D9','#3B7BF6','#7A6FD6','#EC5C9A'].map(c=>`<button class="swatch sm ${s.acc.toLowerCase()===c.toLowerCase()?'on':''}" data-c="${c}" style="background:${c}"></button>`).join('')}</div></div>
@@ -64,7 +64,7 @@ TH.cc=()=>{const s=S();const tile=(k,ic,lab,on,sub='')=>`<button class="cct ${on
   const tt=setInterval(()=>{const e=$('#cctr',p);if(!e||!p.isConnected){clearInterval(tt);return}e.textContent=timer?TH.fmtDur(Math.max(0,Math.ceil((timer.end-Date.now())/1000))):''},500);
   p.addEventListener('click',async e=>{const b=e.target.closest('[data-k],[data-t],[data-c],[data-fz],[data-w]');if(!b)return;const k=b.dataset.k;
     if(k==='dark'){s.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';TH.saveSet();TH.cc()}
-    if(k==='focus'){s.focus=!s.focus;TH.saveSet();status();TH.cc()}
+    if(k==='sb'){closePanels();TH.goHome();setTimeout(()=>TH.standbyNow(),350)}if(k==='focus'){s.focus=!s.focus;TH.saveSet();status();TH.cc()}
     if(k==='wake'){s.wake=!s.wake;TH.saveSet();await wake(s.wake);status();TH.cc()}
     if(k==='full'){await TH.fullscreen();closePanels()}
     if(k==='lock'){closePanels();TH.lock()}if(k==='lib'){closePanels();TH.spot()}if(k==='sw'){closePanels();TH.switcher()}if(k==='reload')location.reload();if(k==='set'){closePanels();TH.open('settings')}
