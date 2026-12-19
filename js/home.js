@@ -207,7 +207,7 @@ TH.lock=()=>{const l=$('#lock');l.style.transition='none';l.classList.remove('go
   l.onclick=e=>{const k=e.target.closest('[data-k]');if(k){const v=k.dataset.k;if(v==='⌫')pinBuf=pinBuf.slice(0,-1);else if(pinBuf.length<4)pinBuf+=v;dots();if(pinBuf.length===4){if(pinBuf===TH.set.pin)unlock();else{$('#lock .pin').classList.add('shake');setTimeout(()=>{$('#lock .pin')&&$('#lock .pin').classList.remove('shake');pinBuf='';dots()},420)}}return}if($('#lkPad').classList.contains('hidden'))showPad()}};
 function unlock(){$('#lock').classList.add('gone');updateWidgets()}
 /* ---------- boot ---------- */
-TH.boot=()=>{applySet();normalize();render();wirePages();
+TH.boot=()=>{document.addEventListener('contextmenu',e=>{if(e.target.closest('#home,#spot,#sw,.app'))e.preventDefault()});applySet();normalize();render();wirePages();
   $('#spotq').addEventListener('input',e=>search(e.target.value));$('#spot').addEventListener('click',e=>{if(e.target.id==='spot')closeSpot()});$('#spotx').addEventListener('click',closeSpot);
   $('#editDone').addEventListener('click',()=>setEdit(false));$('#editAdd').addEventListener('click',()=>{setEdit(false);TH.open('store')});$('#editW').addEventListener('click',()=>TH.widgetGallery());$('#searchPill').addEventListener('click',()=>TH.spot());
   setInterval(()=>{const t=$('#stT');if(t)t.textContent=TH.timeStr();const d=$('#stD');if(d)d.textContent=TH.dateStr();TH.tickWidgets(false);if($('#lkT')&&!$('#lock').classList.contains('gone'))$('#lkT').textContent=TH.timeStr().replace(/^午[前後] /,'')},1000);

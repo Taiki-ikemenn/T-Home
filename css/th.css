@@ -393,3 +393,6 @@ html[data-theme=dark] .bgf{background:#10162a}
 .sclist{background:#fff;border-radius:10px;overflow:hidden}.sclist div{padding:7px 10px;border-bottom:1px solid #eee}.sclist .scr{display:block;margin:0;border-radius:0}
 .scslider{height:26px;border-radius:13px;background:#E5E5EA;position:relative;overflow:hidden;margin-bottom:6px}.scslider i{position:absolute;left:0;top:0;bottom:0;background:#34C759}.scslider b{position:absolute;right:10px;top:4px;font-size:12px}
 .scnote{font-size:13px;color:var(--tx2)}
+/* iOSの画像長押しメニューを出さない */
+#home,#home *,#spot,#spot *,.dock *,#sw *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ico img,.app img,.wg img,#sw img{pointer-events:none;-webkit-user-drag:none}
