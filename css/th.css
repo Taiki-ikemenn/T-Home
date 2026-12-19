@@ -396,3 +396,4 @@ html[data-theme=dark] .bgf{background:#10162a}
 /* iOSの画像長押しメニューを出さない */
 #home,#home *,#spot,#spot *,.dock *,#sw *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .ico img,.app img,.wg img,#sw img{pointer-events:none;-webkit-user-drag:none}
+.rbd{display:flex!important;gap:10px;color:var(--coral)!important;font-weight:700}.rbd svg.i{margin-right:2px}
